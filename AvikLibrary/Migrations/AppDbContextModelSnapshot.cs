@@ -22,7 +22,7 @@ namespace AvikLibrary.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-            modelBuilder.Entity("AvikLibrary.Models.Author", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Author", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -39,7 +39,7 @@ namespace AvikLibrary.Migrations
                     b.ToTable("Authors");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.Book", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Book", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -90,7 +90,7 @@ namespace AvikLibrary.Migrations
                     b.ToTable("Books");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.BookCopy", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookCopy", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -121,7 +121,7 @@ namespace AvikLibrary.Migrations
                     b.ToTable("BookCopies");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.BookDiscipline", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookDiscipline", b =>
                 {
                     b.Property<int>("BookId")
                         .HasColumnType("int");
@@ -136,7 +136,7 @@ namespace AvikLibrary.Migrations
                     b.ToTable("BookDisciplines");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.Discipline", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Discipline", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -157,7 +157,7 @@ namespace AvikLibrary.Migrations
                     b.ToTable("Disciplines");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.Group", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Group", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -178,7 +178,7 @@ namespace AvikLibrary.Migrations
                     b.ToTable("Groups");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.Loan", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Loan", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -210,7 +210,7 @@ namespace AvikLibrary.Migrations
                     b.ToTable("Loans");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.Reader", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Reader", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -250,7 +250,38 @@ namespace AvikLibrary.Migrations
                     b.ToTable("Readers");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.User", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("AvikLibrary.Core.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -293,9 +324,9 @@ namespace AvikLibrary.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.Book", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Book", b =>
                 {
-                    b.HasOne("AvikLibrary.Models.Author", "Author")
+                    b.HasOne("AvikLibrary.Core.Models.Author", "Author")
                         .WithMany()
                         .HasForeignKey("AuthorId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -304,9 +335,9 @@ namespace AvikLibrary.Migrations
                     b.Navigation("Author");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.BookCopy", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookCopy", b =>
                 {
-                    b.HasOne("AvikLibrary.Models.Book", "Book")
+                    b.HasOne("AvikLibrary.Core.Models.Book", "Book")
                         .WithMany()
                         .HasForeignKey("BookId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -315,15 +346,15 @@ namespace AvikLibrary.Migrations
                     b.Navigation("Book");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.BookDiscipline", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookDiscipline", b =>
                 {
-                    b.HasOne("AvikLibrary.Models.Book", "Book")
+                    b.HasOne("AvikLibrary.Core.Models.Book", "Book")
                         .WithMany()
                         .HasForeignKey("BookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("AvikLibrary.Models.Discipline", "Discipline")
+                    b.HasOne("AvikLibrary.Core.Models.Discipline", "Discipline")
                         .WithMany()
                         .HasForeignKey("DisciplineId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -334,15 +365,15 @@ namespace AvikLibrary.Migrations
                     b.Navigation("Discipline");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.Loan", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.Loan", b =>
                 {
-                    b.HasOne("AvikLibrary.Models.BookCopy", "Copy")
+                    b.HasOne("AvikLibrary.Core.Models.BookCopy", "Copy")
                         .WithMany()
                         .HasForeignKey("CopyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("AvikLibrary.Models.Reader", "Reader")
+                    b.HasOne("AvikLibrary.Core.Models.Reader", "Reader")
                         .WithMany()
                         .HasForeignKey("ReaderId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -353,9 +384,20 @@ namespace AvikLibrary.Migrations
                     b.Navigation("Reader");
                 });
 
-            modelBuilder.Entity("AvikLibrary.Models.User", b =>
+            modelBuilder.Entity("AvikLibrary.Core.Models.RefreshToken", b =>
                 {
-                    b.HasOne("AvikLibrary.Models.Reader", "Reader")
+                    b.HasOne("AvikLibrary.Core.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AvikLibrary.Core.Models.User", b =>
+                {
+                    b.HasOne("AvikLibrary.Core.Models.Reader", "Reader")
                         .WithMany()
                         .HasForeignKey("ReaderId");
 

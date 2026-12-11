@@ -14,6 +14,7 @@ namespace AvikLibrary.Core.Data
         public DbSet<Reader> Readers { get; set; }
         public DbSet<Discipline> Disciplines { get; set; }
         public DbSet<BookDiscipline> BookDisciplines { get; set; }
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         public AppDbContext(DbContextOptions options) : base(options)
         {

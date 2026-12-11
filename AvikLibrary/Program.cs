@@ -1,6 +1,7 @@
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Middleware;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,11 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        DbInitializer.Initialize(db);
+    }
     app.UseSwagger();
     app.UseSwaggerUI();
 }
