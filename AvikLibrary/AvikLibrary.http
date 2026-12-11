@@ -1,0 +1,6 @@
+@AvikLibrary_HostAddress = http://localhost:5134
+
+GET {{AvikLibrary_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
