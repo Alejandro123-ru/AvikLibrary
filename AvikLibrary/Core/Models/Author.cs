@@ -1,4 +1,4 @@
-﻿namespace AvikLibrary.Models
+﻿namespace AvikLibrary.Core.Models
 {
     public class Author
     {

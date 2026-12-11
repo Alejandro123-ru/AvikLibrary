@@ -1,21 +1,22 @@
-﻿using AvikLibrary.Models;
+﻿using AvikLibrary.Core.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace AvikLibrary.Data
+namespace AvikLibrary.Core.Data
 {
     public class AppDbContext : DbContext
     {
         public DbSet<Book> Books { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<Author> Authors { get; set; }
-        public DbSet<BookCopy> BookCopies { get; set; }  
+        public DbSet<BookCopy> BookCopies { get; set; }
         public DbSet<Group> Groups { get; set; }
         public DbSet<Loan> Loans { get; set; }
         public DbSet<Reader> Readers { get; set; }
         public DbSet<Discipline> Disciplines { get; set; }
         public DbSet<BookDiscipline> BookDisciplines { get; set; }
 
-        public AppDbContext(DbContextOptions options) : base(options){
+        public AppDbContext(DbContextOptions options) : base(options)
+        {
 
         }
 

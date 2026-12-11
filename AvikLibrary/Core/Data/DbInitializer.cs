@@ -1,6 +1,7 @@
-﻿using AvikLibrary.Models;
+﻿using AvikLibrary.Core.Models;
+using AvikLibrary.Models;
 
-namespace AvikLibrary.Data
+namespace AvikLibrary.Core.Data
 {
     public class DbInitializer
     {
@@ -120,7 +121,7 @@ namespace AvikLibrary.Data
             int inventory = 1000;
             for (int i = 0; i < books.Length; i++)
             {
-                int count = (i < 5) ? 3 : 2; // по 3 экз. для классики, по 2 для IT
+                int count = i < 5 ? 3 : 2; // по 3 экз. для классики, по 2 для IT
                 for (int j = 0; j < count; j++)
                 {
                     copies.Add(new BookCopy
@@ -188,7 +189,7 @@ namespace AvikLibrary.Data
                 ReaderId = readers[0].Id,
                 LoanDate = now.AddDays(-5),
                 DueDate = now.AddDays(9),
-                ReturnDate = default(DateTime) // ещё не возвращена
+                ReturnDate = default // ещё не возвращена
             },
             // Активная выдача — скоро просрочится
             new Loan
@@ -197,7 +198,7 @@ namespace AvikLibrary.Data
                 ReaderId = readers[1].Id,
                 LoanDate = now.AddDays(-12),
                 DueDate = now.AddDays(2),
-                ReturnDate = default(DateTime)
+                ReturnDate = default
             },
             // Просроченная, ещё не возвращена
             new Loan
@@ -206,7 +207,7 @@ namespace AvikLibrary.Data
                 ReaderId = readers[2].Id,
                 LoanDate = now.AddDays(-20),
                 DueDate = now.AddDays(-6),
-                ReturnDate = default(DateTime)
+                ReturnDate = default
             },
             // Возвращена вовремя
             new Loan
@@ -233,7 +234,7 @@ namespace AvikLibrary.Data
                 ReaderId = readers[5].Id,
                 LoanDate = now.AddDays(-2),
                 DueDate = now.AddDays(12),
-                ReturnDate = default(DateTime)
+                ReturnDate = default
             },
         };
             context.Loans.AddRange(loans);
