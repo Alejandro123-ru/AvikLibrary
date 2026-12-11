@@ -1,5 +1,4 @@
 ﻿using AvikLibrary.Core.Models;
-using AvikLibrary.Models;
 
 namespace AvikLibrary.Core.Data
 {

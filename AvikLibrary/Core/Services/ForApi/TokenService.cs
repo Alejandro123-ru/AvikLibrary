@@ -10,7 +10,7 @@ namespace AvikLibrary.Core.Services.ForApi
 {
     public class TokenService : ITokenService
     {
-        private readonly 
+        //private readonly 
         private readonly IConfiguration _config;
         private readonly ILogger<ITokenService> _logger;
 
@@ -56,15 +56,16 @@ namespace AvikLibrary.Core.Services.ForApi
 
             var refreshTokenString = Guid.NewGuid().ToString();
 
-            var refreshToken = new RefreshToken
-            {
-                Token = refreshTokenString,
-                UserId = userId,
-                ExpiryDate = DateTime.UtcNow.AddDays(RefreshTokenExpireDays),
-                IsRevoked = false
-            };
-            _dbContext.RefreshTokens.Add(refreshToken);
-            await _dbContext.SaveChangesAsync();
+            //var refreshToken = new RefreshToken
+            //{
+            //    Token = refreshTokenString,
+            //    UserId = userId,
+            //    ExpiryDate = DateTime.UtcNow.AddDays(RefreshTokenExpireDays),
+            //    IsRevoked = false
+            //};
+            //_dbContext.RefreshTokens.Add(refreshToken);
+            //await _dbContext.SaveChangesAsync();
+            throw new NotImplementedException();
         }
     }
 }

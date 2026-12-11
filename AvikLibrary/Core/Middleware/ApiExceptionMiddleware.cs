@@ -1,6 +1,4 @@
-﻿using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-
-namespace AvikLibrary.Core.Middleware
+﻿namespace AvikLibrary.Core.Middleware
 {
     public class ApiExceptionMiddleware
     {
