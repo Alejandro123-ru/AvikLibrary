@@ -14,12 +14,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.34" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Api\v1\Controllers\" />
-    <Folder Include="Core\Services\" />
+    <Folder Include="Core\Services\ForService\" />
   </ItemGroup>
 
 </Project>

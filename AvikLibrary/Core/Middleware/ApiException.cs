@@ -1,0 +1,11 @@
+﻿namespace AvikLibrary.Core.Middleware
+{
+    public class ApiException : Exception
+    {
+        public int StatusCode;
+        public ApiException (string message, int statusCode) : base (message)
+        {
+            StatusCode = statusCode;
+        }
+    }
+}
