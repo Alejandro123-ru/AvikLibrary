@@ -7,5 +7,7 @@
         public int InventoryNumber {  get; set; }
         public string Status {  get; set; } //состояние книги (своими словами)
         public DateTime CreatedAt { get; set; }
+
+        public Book Book { get; set; }
     }
 }

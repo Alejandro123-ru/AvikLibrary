@@ -8,6 +8,8 @@
         public DateTime LoanDate { get; set; }
         public DateTime DueDate { get; set; }
         public DateTime ReturnDate { get; set; }
-        public 
+        
+        public BookCopy Copy { get; set; }
+        public Reader Reader { get; set; }
     }
 }
