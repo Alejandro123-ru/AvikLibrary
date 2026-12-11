@@ -5,6 +5,8 @@ using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using AvikLibrary.Core.Middleware;
+using AvikLibrary.Core.Data;
+using AvikLibrary.Core.Models;
 
 namespace AvikLibrary.Core.Services.ForApi
 {
@@ -12,16 +14,18 @@ namespace AvikLibrary.Core.Services.ForApi
     {
         //private readonly 
         private readonly IConfiguration _config;
+        private readonly AppDbContext _context;
         private readonly ILogger<ITokenService> _logger;
 
         private string Key;
         private int AccessTokenExpireMinutes = 300;
         private int RefreshTokenExpireDays = 7;
 
-        public TokenService(IConfiguration configuration, ILogger<ITokenService> logger)
+        public TokenService(IConfiguration configuration, AppDbContext context, ILogger<ITokenService> logger)
         {
             _config = configuration;
             _logger = logger;
+            _context = context;
             if (string.IsNullOrEmpty(_config["Jwt:Key"]))
             {
                 var ex = new ConfigurationException("Значение секции Jwt:Key пустое или равно null");
@@ -56,16 +60,16 @@ namespace AvikLibrary.Core.Services.ForApi
 
             var refreshTokenString = Guid.NewGuid().ToString();
 
-            //var refreshToken = new RefreshToken
-            //{
-            //    Token = refreshTokenString,
-            //    UserId = userId,
-            //    ExpiryDate = DateTime.UtcNow.AddDays(RefreshTokenExpireDays),
-            //    IsRevoked = false
-            //};
-            //_dbContext.RefreshTokens.Add(refreshToken);
-            //await _dbContext.SaveChangesAsync();
-            throw new NotImplementedException();
+            var refreshToken = new RefreshToken
+            {
+                Token = refreshTokenString,
+                UserId = int.Parse(userId),
+                ExpiryDate = DateTime.UtcNow.AddDays(RefreshTokenExpireDays),
+                IsRevoked = false
+            };
+            _context.RefreshTokens.Add(refreshToken);
+            await _context.SaveChangesAsync();
+            return (accessTokenString, refreshTokenString);
         }
     }
 }
