@@ -244,6 +244,8 @@ namespace AvikLibrary.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("GroupId");
+
                     b.HasIndex("TicketNumber")
                         .IsUnique();
 
@@ -384,6 +386,17 @@ namespace AvikLibrary.Migrations
                     b.Navigation("Reader");
                 });
 
+            modelBuilder.Entity("AvikLibrary.Core.Models.Reader", b =>
+                {
+                    b.HasOne("AvikLibrary.Core.Models.Group", "Group")
+                        .WithMany("Readers")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
             modelBuilder.Entity("AvikLibrary.Core.Models.RefreshToken", b =>
                 {
                     b.HasOne("AvikLibrary.Core.Models.User", "User")
@@ -402,6 +415,11 @@ namespace AvikLibrary.Migrations
                         .HasForeignKey("ReaderId");
 
                     b.Navigation("Reader");
+                });
+
+            modelBuilder.Entity("AvikLibrary.Core.Models.Group", b =>
+                {
+                    b.Navigation("Readers");
                 });
 #pragma warning restore 612, 618
         }

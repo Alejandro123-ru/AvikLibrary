@@ -10,5 +10,7 @@
         public string Email { get; set; }
         public DateTime RegisteredAt { get; set; }
         public bool IsActive { get; set; }
+
+        public virtual Group Group { get; set; } = null!;
     }
 }

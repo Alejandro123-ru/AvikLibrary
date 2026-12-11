@@ -1,4 +1,6 @@
 ﻿using AvikLibrary.Core.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 
 namespace AvikLibrary.Core.Data
 {
@@ -7,10 +9,21 @@ namespace AvikLibrary.Core.Data
         public static void Initialize(AppDbContext context)
         {
             context.Database.EnsureCreated();
-            if (context.Books.Any()) return;
+
+            context.Database.ExecuteSqlRaw($"DELETE FROM `Authors`;");
+            context.Database.ExecuteSqlRaw($"DELETE FROM `Disciplines`;");
+            context.Database.ExecuteSqlRaw($"DELETE FROM `Books`;");
+            context.Database.ExecuteSqlRaw($"DELETE FROM `BookDisciplines`;");
+            context.Database.ExecuteSqlRaw($"DELETE FROM `BookCopies`;");
+            context.Database.ExecuteSqlRaw($"DELETE FROM `Groups`;");
+            context.Database.ExecuteSqlRaw($"DELETE FROM `Loans`;"); 
+            context.Database.ExecuteSqlRaw($"DELETE FROM `Readers`;");
+            context.Database.ExecuteSqlRaw($"DELETE FROM `Users`;");
+            
+
             var authors = new[]
             {
-                new Author { FullName = "Лев Толстой" },
+                new Author { FullName = "Лев Толстой - 'Вместо тысячи слов две тысячи слов'" },
                 new Author { FullName = "Фёдор Достоевский" },
                 new Author { FullName = "Антон Чехов" },
                 new Author { FullName = "Александр Пушкин" },
