@@ -48,7 +48,7 @@ namespace AvikLibrary.Core.Services.ForApi
             };
         }
 
-        public async Task<GetBookResponse> GetBook(int id)
+        public async Task<GetBookResponse> GetBookById(int id)
         {
             var book = await _context.Books
                 .AsNoTracking()
