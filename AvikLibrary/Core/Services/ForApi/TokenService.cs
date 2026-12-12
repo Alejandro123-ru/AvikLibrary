@@ -56,6 +56,8 @@ namespace AvikLibrary.Core.Services.ForApi
                 expires: DateTime.UtcNow.AddMinutes(AccessTokenExpireMinutes),
                 signingCredentials: creds);
 
+
+
             var accessTokenString = new JwtSecurityTokenHandler().WriteToken(accessToken);
 
             var refreshTokenString = Guid.NewGuid().ToString();

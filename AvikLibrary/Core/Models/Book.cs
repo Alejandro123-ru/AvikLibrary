@@ -10,7 +10,6 @@
         public string Publisher { get; set; }
         public int PublishYear { get; set; } //год публикации книги
         public string UbcBkb { get; set; } //группа книги
-        public decimal FinePerDay { get; set; } //штраф за день задолженности
         public DateTime CreatedAt { get; set; }
 
         public Author Author { get; set; }

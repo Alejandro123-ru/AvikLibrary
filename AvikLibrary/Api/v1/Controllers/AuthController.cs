@@ -8,5 +8,9 @@ namespace AvikLibrary.Api.v1.Controllers
     {
         private readonly ITokenService _tokenService;
 
+        public AuthController(ITokenService tokenService)
+        {
+            _tokenService = tokenService;
+        }
     }
 }
