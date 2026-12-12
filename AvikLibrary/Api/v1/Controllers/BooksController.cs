@@ -1,12 +1,14 @@
 using AvikLibrary.Api.v1.dto.Book;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using AvikLibrary.Core.Services.ForService;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AvikLibrary.Api.v1.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class BooksController : ControllerBase
     {
         private readonly IBookService _service;

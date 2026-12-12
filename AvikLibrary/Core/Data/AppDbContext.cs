@@ -27,6 +27,12 @@ namespace AvikLibrary.Core.Data
             modelBuilder.Entity<BookDiscipline>()
                 .HasKey(bd => new { bd.BookId, bd.DisciplineId });
 
+            modelBuilder.Entity<BookCopy>()
+                .Property(c => c.Status)
+                .HasConversion(
+                    v => v.ToString(),
+                    v => (BookCopyStatus)Enum.Parse(typeof(BookCopyStatus), v));
+
             modelBuilder.Entity<Book>().HasIndex(b => b.Isbn).IsUnique();
             modelBuilder.Entity<Reader>().HasIndex(r => r.TicketNumber).IsUnique();
             modelBuilder.Entity<User>().HasIndex(u => u.Login).IsUnique();

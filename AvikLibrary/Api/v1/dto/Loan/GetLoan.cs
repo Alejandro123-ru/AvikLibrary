@@ -1,6 +1,7 @@
 namespace AvikLibrary.Api.v1.dto.Loan
 {
     using AvikLibrary.Api.v1.dto.Book;
+    using AvikLibrary.Api.v1.dto.BookCopy;
     using AvikLibrary.Api.v1.dto.Reader;
 
     public class GetLoanResponse
@@ -14,7 +15,7 @@ namespace AvikLibrary.Api.v1.dto.Loan
         public int? LibrarianId { get; set; }
         public bool IsOverdue => ReturnDate == null && DueDate < DateTime.UtcNow.Date;
         public decimal? FineAmount { get; set; }
-        public GetBookResponse? Book { get; set; }
+        public GetBookCopyResponse? Copy { get; set; }
         public GetReaderResponse? Reader { get; set; }
     }
 

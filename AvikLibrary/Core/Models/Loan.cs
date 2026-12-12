@@ -7,7 +7,7 @@
         public int ReaderId { get; set; }
         public DateTime LoanDate { get; set; }
         public DateTime DueDate { get; set; }
-        public DateTime ReturnDate { get; set; }
+        public DateTime? ReturnDate { get; set; }
         public int? LibrarianId { get; set; }
 
         public BookCopy Copy { get; set; }

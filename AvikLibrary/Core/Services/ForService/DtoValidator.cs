@@ -37,14 +37,11 @@ namespace AvikLibrary.Core.Services.ForService
         {
             Validator.PositiveIntField(nameof(dto.BookId), dto.BookId);
             Validator.PositiveIntField(nameof(dto.InventoryNumber), dto.InventoryNumber);
-            Validator.StringField(nameof(dto.Status), dto.Status, length: 20);
-            Validator.InList(nameof(dto.Status), dto.Status, new[] { "available", "loaned", "lost", "written_off" });
         }
 
         public static void ValidateUpdateBookCopyStatus(UpdateBookCopyStatus dto)
         {
-            Validator.StringField(nameof(dto.Status), dto.Status, length: 20);
-            Validator.InList(nameof(dto.Status), dto.Status, new[] { "available", "loaned", "lost", "written_off" });
+            // Статус задаётся через enum, дополнительная проверка не требуется
         }
 
         // ---------- Выдачи ----------

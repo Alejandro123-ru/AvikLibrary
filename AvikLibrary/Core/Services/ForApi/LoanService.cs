@@ -1,7 +1,9 @@
 ﻿using AvikLibrary.Api.v1.dto.Book;
+using AvikLibrary.Api.v1.dto.BookCopy;
 using AvikLibrary.Api.v1.dto.Loan;
 using AvikLibrary.Api.v1.dto.Reader;
 using AvikLibrary.Core.Data;
+using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using AvikLibrary.Core.Middleware;
 using Microsoft.EntityFrameworkCore;
@@ -56,7 +58,7 @@ namespace AvikLibrary.Core.Services.ForApi
                             Isbn = l.Copy.Book.Isbn,
                             Title = l.Copy.Book.Title,
                             Description = l.Copy.Book.Description,
-                            AuthorName = l.Copy.Book.Author?.FullName ?? "",
+                            AuthorName = l.Copy.Book.Author == null ? "" : l.Copy.Book.Author.FullName,
                             Publisher = l.Copy.Book.Publisher,
                             PublishYear = l.Copy.Book.PublishYear,
                             Ubc = l.Copy.Book.UbcBkb ?? ""
@@ -108,7 +110,7 @@ namespace AvikLibrary.Core.Services.ForApi
                         Isbn = l.Copy.Book.Isbn,
                         Title = l.Copy.Book.Title,
                         Description = l.Copy.Book.Description,
-                        AuthorName = l.Copy.Book.Author?.FullName ?? "",
+                        AuthorName = l.Copy.Book.Author == null ? "" : l.Copy.Book.Author.FullName,
                         Publisher = l.Copy.Book.Publisher,
                         PublishYear = l.Copy.Book.PublishYear,
                         Ubc = l.Copy.Book.UbcBkb ?? ""
@@ -134,8 +136,14 @@ namespace AvikLibrary.Core.Services.ForApi
             var copy = await _db.BookCopies.FindAsync(dto.CopyId);
             if (copy == null)
                 throw new ApiException("Экземпляр книги не найден", 404);
-            if (copy.Status != "available")
+            if (copy.Status != BookCopyStatus.Available)
                 throw new ApiException("Экземпляр книги уже выдан или недоступен", 400);
+
+            // Защита от двойной выдачи: у экземпляра не должно быть активной (не возвращённой) выдачи
+            var hasActiveLoan = await _db.Loans
+                .AnyAsync(l => l.CopyId == dto.CopyId && l.ReturnDate == null);
+            if (hasActiveLoan)
+                throw new ApiException("Экземпляр уже выдан другому читателю и не возвращён", 400);
 
             var reader = await _db.Readers.FindAsync(dto.ReaderId);
             if (reader == null)
@@ -154,7 +162,7 @@ namespace AvikLibrary.Core.Services.ForApi
             };
             _db.Loans.Add(loan);
 
-            copy.Status = "loaned";
+            copy.Status = BookCopyStatus.Loaned;
             await _db.SaveChangesAsync();
         }
 
@@ -169,16 +177,20 @@ namespace AvikLibrary.Core.Services.ForApi
             loan.ReturnDate = dto.ReturnDate ?? DateTime.UtcNow.Date;
 
             if (loan.Copy != null)
-                loan.Copy.Status = "available";
+                loan.Copy.Status = BookCopyStatus.Available;
 
             await _db.SaveChangesAsync();
         }
 
         public async Task DeleteLoan(int id)
         {
-            var loan = await _db.Loans.FindAsync(id);
+            var loan = await _db.Loans.Include(l => l.Copy).FirstOrDefaultAsync(l => l.Id == id);
             if (loan == null)
                 throw new ApiException("Выдача не найдена", 404);
+
+            // Освобождаем экземпляр, если выдача ещё активна (книга не возвращена)
+            if (loan.ReturnDate == null && loan.Copy != null)
+                loan.Copy.Status = BookCopyStatus.Available;
 
             _db.Loans.Remove(loan);
             await _db.SaveChangesAsync();

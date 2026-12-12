@@ -1,12 +1,15 @@
 using AvikLibrary.Api.v1.dto.Reader;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using AvikLibrary.Core.Services.ForService;
+using AvikLibrary.Core.Middleware;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AvikLibrary.Api.v1.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class ReadersController : ControllerBase
     {
         private readonly IReaderService _service;
@@ -28,7 +31,7 @@ namespace AvikLibrary.Api.v1.Controllers
         {
             var reader = await _service.GetReaderById(id);
             if (reader == null)
-                return NotFound($"Читатель с id {id} не найден");
+                throw new ApiException($"Читатель с id {id} не найден", 404);
             return Ok(reader);
         }
 

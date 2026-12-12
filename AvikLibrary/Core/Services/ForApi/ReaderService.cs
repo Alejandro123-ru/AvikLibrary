@@ -64,7 +64,7 @@ namespace AvikLibrary.Core.Services.ForApi
                 TicketNumber = dto.TicketNumber,
                 FullName = dto.FullName,
                 Category = dto.Category,
-                GroupId = dto.GroupId,
+                GroupId = dto.GroupId ?? 0,
                 Phone = dto.Phone,
                 Email = dto.Email,
                 RegisteredAt = DateTime.UtcNow,
@@ -82,7 +82,7 @@ namespace AvikLibrary.Core.Services.ForApi
 
             reader.FullName = dto.FullName;
             reader.Category = dto.Category;
-            reader.GroupId = dto.GroupId;
+            reader.GroupId = dto.GroupId ?? 0;
             reader.Phone = dto.Phone;
             reader.Email = dto.Email;
             reader.IsActive = dto.IsActive;

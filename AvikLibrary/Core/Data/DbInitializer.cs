@@ -128,7 +128,7 @@ namespace AvikLibrary.Core.Data
             context.SaveChanges();
 
             // ---------- Экземпляры книг ----------
-            var statuses = new[] { "Доступна", "Выдана", "На реставрации", "Списана" };
+            var statuses = new[] { BookCopyStatus.Available, BookCopyStatus.Loaned, BookCopyStatus.Lost, BookCopyStatus.WrittenOff };
             var copies = new List<BookCopy>();
             int inventory = 1000;
             for (int i = 0; i < books.Length; i++)
@@ -178,11 +178,11 @@ namespace AvikLibrary.Core.Data
             // ВНИМАНИЕ: для реального проекта используйте BCrypt/ASP.NET Identity.
             var users = new[]
             {
-            new User { Login = "librarian@lib.ru", PasswordHash = "hash_lib", FirstName = "Ольга", LastName = "Библиотекарева", MiddleName = "Петровна", Role = 0, ReaderId = null },
-            new User { Login = "ivanov@example.com", PasswordHash = "hash_ivanov", FirstName = "Иван", LastName = "Иванов", MiddleName = "Иванович", Role = 1, ReaderId = readers[0].Id },
-            new User { Login = "petrova@example.com", PasswordHash = "hash_petrova", FirstName = "Анна", LastName = "Петрова", MiddleName = "Сергеевна", Role = 1, ReaderId = readers[1].Id },
-            new User { Login = "sidorov@example.com", PasswordHash = "hash_sidorov", FirstName = "Пётр", LastName = "Сидоров", MiddleName = "Алексеевич", Role = 1, ReaderId = readers[2].Id },
-            new User { Login = "teacher@example.com", PasswordHash = "hash_teacher", FirstName = "Николай", LastName = "Преподавателев", MiddleName = "Игоревич", Role = 2, ReaderId = readers[5].Id },
+            new User { Login = "librarian@lib.ru", PasswordHash = "hash_lib", FirstName = "Ольга", LastName = "Библиотекарева", MiddleName = "Петровна", Role = UserRole.Librarian, ReaderId = null },
+            new User { Login = "ivanov@example.com", PasswordHash = "hash_ivanov", FirstName = "Иван", LastName = "Иванов", MiddleName = "Иванович", Role = UserRole.Student, ReaderId = readers[0].Id },
+            new User { Login = "petrova@example.com", PasswordHash = "hash_petrova", FirstName = "Анна", LastName = "Петрова", MiddleName = "Сергеевна", Role = UserRole.Student, ReaderId = readers[1].Id },
+            new User { Login = "sidorov@example.com", PasswordHash = "hash_sidorov", FirstName = "Пётр", LastName = "Сидоров", MiddleName = "Алексеевич", Role = UserRole.Student, ReaderId = readers[2].Id },
+            new User { Login = "teacher@example.com", PasswordHash = "hash_teacher", FirstName = "Николай", LastName = "Преподавателев", MiddleName = "Игоревич", Role = UserRole.Teacher, ReaderId = readers[5].Id },
         };
             context.Users.AddRange(users);
             context.SaveChanges();

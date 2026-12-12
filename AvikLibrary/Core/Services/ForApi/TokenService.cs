@@ -1,49 +1,50 @@
 ﻿using System.Security.Claims;
 using System.Security.Cryptography;
+using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using AvikLibrary.Core.Middleware;
 using AvikLibrary.Core.Data;
-using AvikLibrary.Core.Models;
 
 namespace AvikLibrary.Core.Services.ForApi
 {
     public class TokenService : ITokenService
     {
-        //private readonly 
         private readonly IConfiguration _config;
         private readonly AppDbContext _context;
-        private readonly ILogger<ITokenService> _logger;
+        private readonly ILogger<TokenService> _logger;
 
         private string Key;
         private int AccessTokenExpireMinutes = 300;
         private int RefreshTokenExpireDays = 7;
 
-        public TokenService(IConfiguration configuration, AppDbContext context, ILogger<ITokenService> logger)
+        public TokenService(IConfiguration configuration, AppDbContext context, ILogger<TokenService> logger)
         {
             _config = configuration;
             _logger = logger;
             _context = context;
-            if (string.IsNullOrEmpty(_config["Jwt:Key"]))
+
+            var key = _config["Jwt:Key"];
+            if (string.IsNullOrEmpty(key))
             {
                 var ex = new ConfigurationException("Значение секции Jwt:Key пустое или равно null");
-                _logger.LogCritical("Секция {Jwt:Key} не была указана", ex.Message);
+                _logger.LogCritical(ex, "Секция {Jwt:Key} не была указана");
+                throw ex;
             }
-                    
-            Key = _config["Jwt:Key"]!; //До сюда управление не дойдет
+
+            Key = key;
             int.TryParse(_config["Jwt:AccessTokenExpireMinutes"], out AccessTokenExpireMinutes);
             int.TryParse(_config["Jwt:RefreshTokenExpireDays"], out RefreshTokenExpireDays);
-
         }
 
-        public async Task<(string AccessToken, string RefreshToken)> GenerateToken(string userId, string Role)
+        public async Task<(string AccessToken, string RefreshToken)> GenerateToken(int userId, UserRole role)
         {
             var claims = new[]
             {
-                new Claim(ClaimTypes.NameIdentifier, userId),
-                new Claim(ClaimTypes.Role, Role)
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(ClaimTypes.Role, role.ToString())
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Key));
@@ -56,8 +57,6 @@ namespace AvikLibrary.Core.Services.ForApi
                 expires: DateTime.UtcNow.AddMinutes(AccessTokenExpireMinutes),
                 signingCredentials: creds);
 
-
-
             var accessTokenString = new JwtSecurityTokenHandler().WriteToken(accessToken);
 
             var refreshTokenString = Guid.NewGuid().ToString();
@@ -65,12 +64,14 @@ namespace AvikLibrary.Core.Services.ForApi
             var refreshToken = new RefreshToken
             {
                 Token = refreshTokenString,
-                UserId = int.Parse(userId),
+                UserId = userId,
                 ExpiryDate = DateTime.UtcNow.AddDays(RefreshTokenExpireDays),
-                IsRevoked = false
+                IsRevoked = false,
+                CreatedAt = DateTime.UtcNow
             };
             _context.RefreshTokens.Add(refreshToken);
             await _context.SaveChangesAsync();
+
             return (accessTokenString, refreshTokenString);
         }
     }

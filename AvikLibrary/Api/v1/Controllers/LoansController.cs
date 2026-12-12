@@ -1,12 +1,15 @@
 using AvikLibrary.Api.v1.dto.Loan;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using AvikLibrary.Core.Services.ForService;
+using AvikLibrary.Core.Middleware;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AvikLibrary.Api.v1.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class LoansController : ControllerBase
     {
         private readonly ILoanService _service;
@@ -28,7 +31,7 @@ namespace AvikLibrary.Api.v1.Controllers
         {
             var loan = await _service.GetLoanById(id);
             if (loan == null)
-                return NotFound($"Выдача с id {id} не найдена");
+                throw new ApiException($"Выдача с id {id} не найдена", 404);
             return Ok(loan);
         }
 

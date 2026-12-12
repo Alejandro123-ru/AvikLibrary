@@ -1,5 +1,6 @@
-﻿using System.Data;
-using System.Net.WebSockets;
+﻿using System;
+using System.Linq;
+using System.Threading.Tasks;
 using AvikLibrary.Api.v1.dto;
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Middleware;
@@ -30,41 +31,61 @@ namespace AvikLibrary.Core.Services.ForApi
 
         public async Task<LoginResponse> LoginAsync(LoginRequest request)
         {
-            //Тут будет логика валидации данных
+            if (string.IsNullOrWhiteSpace(request.Login))
+                throw new ApiException("Логин не указан", 400);
+            if (string.IsNullOrWhiteSpace(request.Password))
+                throw new ApiException("Пароль не указан", 400);
 
-            //Тут будет логика поиска роли и id пользователя
+            var user = await _context.Users
+                .Include(u => u.Reader)
+                .FirstOrDefaultAsync(u => u.Login == request.Login);
 
-            //return _tokenService.GenerateToken(userId, role);
+            if (user == null)
+                throw new ApiException("Пользователь не найден", 401);
 
-            throw new NotImplementedException();
+            // ВНИМАНИЕ: для разработки пароли хранятся открытым текстом (hash_ivanov и т.п.).
+            // В продакшене заменить на BCrypt/ASP.NET Identity.
+            if (user.PasswordHash != request.Password)
+                throw new ApiException("Неверный пароль", 401);
+
+            var (accessToken, refreshToken) = await _tokenService.GenerateToken(user.Id, user.Role);
+
+            return new LoginResponse
+            {
+                AccessToken = accessToken,
+                RefreshToken = refreshToken
+            };
         }
 
         public async Task<RefreshResponse> RefreshAsync(RefreshRequest request)
         {
-            if (string.IsNullOrEmpty(request.RefreshToken)) throw new ApiException("Токен не был получен", 400);
-            var existingRefresh = await _context.RefreshTokens.FirstOrDefaultAsync(t => t.Token == request.RefreshToken);
-            if (existingRefresh is null) throw new ApiException("Токен не найден", 404);
-            if (existingRefresh.ExpiryDate < DateTime.UtcNow) throw new ApiException("Токен истек", 401);
-            if (existingRefresh.IsRevoked) throw new ApiException("Токен отозван", 401);
+            if (string.IsNullOrEmpty(request.RefreshToken))
+                throw new ApiException("Токен не был передан", 400);
+
+            var existingRefresh = await _context.RefreshTokens
+                .FirstOrDefaultAsync(t => t.Token == request.RefreshToken);
+
+            if (existingRefresh is null)
+                throw new ApiException("Токен не найден", 404);
+            if (existingRefresh.ExpiryDate < DateTime.UtcNow)
+                throw new ApiException("Токен истек", 401);
+            if (existingRefresh.IsRevoked)
+                throw new ApiException("Токен отозван", 401);
 
             existingRefresh.IsRevoked = true;
             _context.Update(existingRefresh);
 
-            //Тут будет логка получения id и роли пользователя
-            //var newToken = _tokenService.GenerateToken(userId, role);
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == existingRefresh.UserId)
+                ?? throw new ApiException("Пользователь не найден", 404);
 
-            //RefreshToken newRefresh = new()
-            //{
-            //    IsRevoked = false,
-            //    CreatedAt = DateTime.UtcNow,
-            //    ExpiryDate = DateTime.UtcNow.AddDays(expireDays),
-            //    Token = newToken,
-            //    UserId = userId
-            //};
-            //_context.Add(newRefresh);
-            //await _context.SaveChangesAsync();
+            var (accessToken, newRefreshToken) = await _tokenService.GenerateToken(user.Id, user.Role);
 
-            throw new NotImplementedException();
+            return new RefreshResponse
+            {
+                AccessToken = accessToken,
+                RefreshToken = newRefreshToken
+            };
         }
     }
 }

@@ -17,7 +17,7 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllBooks([FromBody] GetBooksRequest request) => Ok(await _service.GetAllBooks(request.page, request.pageSize));
+        public async Task<IActionResult> GetAllBooks([FromBody] GetBooksRequest request) => Ok(await _service.GetAllBooks(request.Page, request.PageSize));
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetBookById(int id) => Ok(await _service.GetBookById(id));

@@ -1,3 +1,6 @@
+using AvikLibrary.Api.v1.dto.Book;
+using AvikLibrary.Core.Models;
+
 namespace AvikLibrary.Api.v1.dto.BookCopy
 {
     public class GetBookCopyResponse
@@ -5,7 +8,7 @@ namespace AvikLibrary.Api.v1.dto.BookCopy
         public int Id { get; set; }
         public int BookId { get; set; }
         public int InventoryNumber { get; set; }
-        public string Status { get; set; } = string.Empty;
+        public BookCopyStatus Status { get; set; }
         public DateTime CreatedAt { get; set; }
         public GetBookResponse? Book { get; set; }
     }

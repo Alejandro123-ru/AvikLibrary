@@ -1,12 +1,15 @@
 using AvikLibrary.Api.v1.dto.BookCopy;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using AvikLibrary.Core.Services.ForService;
+using AvikLibrary.Core.Middleware;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AvikLibrary.Api.v1.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class BookCopiesController : ControllerBase
     {
         private readonly IBookCopyService _service;
@@ -28,7 +31,7 @@ namespace AvikLibrary.Api.v1.Controllers
         {
             var copy = await _service.GetCopyById(id);
             if (copy == null)
-                return NotFound($"Экземпляр с id {id} не найден");
+                throw new ApiException($"Экземпляр с id {id} не найден", 404);
             return Ok(copy);
         }
 

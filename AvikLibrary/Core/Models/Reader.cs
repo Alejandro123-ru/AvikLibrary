@@ -5,7 +5,10 @@
         public int Id { get; set; }
         public string TicketNumber { get; set; } = null!; //личный номер читателя
         public string FullName { get; set; } = null!;
+        public string Category { get; set; } = string.Empty; // student / teacher
         public int GroupId { get; set; }
+        public string? Phone { get; set; }
+        public string? Email { get; set; }
         public DateTime RegisteredAt { get; set; }
         public bool IsActive { get; set; }
 

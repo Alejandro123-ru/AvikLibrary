@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System;
+using Microsoft.EntityFrameworkCore;
 
 namespace AvikLibrary.Core.Middleware
 {
@@ -19,26 +20,40 @@ namespace AvikLibrary.Core.Middleware
             }
             catch (ApiException ex)
             {
-                await WriteErrorAsync(context, ex.StatusCode, ex.Message);
+                await WriteErrorAsync(context, ex.StatusCode, ex.Message, context.TraceIdentifier);
             }
             catch (ConfigurationException)
             {
-                await WriteErrorAsync(context, 500, "Внутренняя ошика сервера");
+                await WriteErrorAsync(context, 500, "Внутренняя ошибка сервера", context.TraceIdentifier);
             }
             catch (DbUpdateException ex)
             {
-                await WriteErrorAsync(context, 500, ex.Message);
+                await WriteErrorAsync(context, 500, ex.Message, context.TraceIdentifier);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                await WriteErrorAsync(context, 500, "Внутренняя ошика сервера");
+                await WriteErrorAsync(context, 500, "Внутренняя ошибка сервера", context.TraceIdentifier);
             }
         }
 
-        private static async Task WriteErrorAsync(HttpContext context, int statusCode, string message)
+        private static async Task WriteErrorAsync(HttpContext context, int statusCode, string message, string traceId)
         {
             context.Response.StatusCode = statusCode;
-            await context.Response.WriteAsJsonAsync(message);
+            context.Response.ContentType = "application/json; charset=utf-8";
+
+            var errorResponse = new ErrorResponse
+            {
+                Success = false,
+                Error = new ErrorDetail
+                {
+                    StatusCode = statusCode,
+                    Message = message,
+                    Timestamp = DateTime.UtcNow.ToString("o"),
+                    TraceId = traceId
+                }
+            };
+
+            await context.Response.WriteAsJsonAsync(errorResponse);
         }
     }
 }

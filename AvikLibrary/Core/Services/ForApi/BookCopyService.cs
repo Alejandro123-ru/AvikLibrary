@@ -31,7 +31,7 @@ namespace AvikLibrary.Core.Services.ForApi
                         Isbn = c.Book.Isbn,
                         Title = c.Book.Title,
                         Description = c.Book.Description,
-                        AuthorName = c.Book.Author?.FullName ?? "",
+                        AuthorName = c.Book.Author == null ? "" : c.Book.Author.FullName,
                         Publisher = c.Book.Publisher,
                         PublishYear = c.Book.PublishYear,
                         Ubc = c.Book.UbcBkb ?? ""
