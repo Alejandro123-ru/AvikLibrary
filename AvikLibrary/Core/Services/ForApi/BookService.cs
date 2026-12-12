@@ -1,11 +1,9 @@
-﻿using System.Text.RegularExpressions;
-using AvikLibrary.Api.v1.dto.Book;
+﻿using AvikLibrary.Api.v1.dto.Book;
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Middleware;
 using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using AvikLibrary.Core.Services.ForService;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using static AvikLibrary.Api.v1.dto.Pagination;
 
@@ -23,18 +21,23 @@ namespace AvikLibrary.Core.Services.ForApi
         public async Task<PagedResult<GetBookResponse>> GetAllBooks(int page, int pageSize)
         {
             var query = _context.Books.AsNoTracking();
-            int total = await query.CountAsync();
-            query = query.Skip((page - 1) * pageSize).Take(pageSize);
-            var items = await query.OrderBy(b => b.Isbn).Select(b => new GetBookResponse
-            {
-                Isbn = b.Isbn,
-                Title = b.Title,
-                Description = b.Description,
-                AuthorName = b.Author.FullName,
-                Publisher = b.Publisher,
-                PublishYear = b.PublishYear,
-                Ubc = b.UbcBkb
-            }).ToListAsync();
+            var total = await query.CountAsync();
+
+            var items = await query
+                .OrderBy(b => b.Isbn)            // сортировка ДО пагинации
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(b => new GetBookResponse
+                {
+                    Isbn = b.Isbn,
+                    Title = b.Title,
+                    Description = b.Description,
+                    AuthorName = b.Author.FullName,
+                    Publisher = b.Publisher,
+                    PublishYear = b.PublishYear,
+                    Ubc = b.UbcBkb
+                })
+                .ToListAsync();
 
             return new PagedResult<GetBookResponse>
             {
@@ -47,79 +50,61 @@ namespace AvikLibrary.Core.Services.ForApi
 
         public async Task<GetBookResponse> GetBook(int id)
         {
-            var existingBook = await _context.Books.FirstOrDefaultAsync(b => b.Id == id);
-            if (existingBook is null) throw new ApiException("Книга не найдена", 404);
-            var b = existingBook;
+            var book = await _context.Books
+                .AsNoTracking()
+                .Include(b => b.Author)
+                .FirstOrDefaultAsync(b => b.Id == id);
 
-            return new GetBookResponse()
-            {
-                Isbn = b.Isbn,
-                Title = b.Title,
-                Description = b.Description,
-                AuthorName = b.Author.FullName,
-                Publisher = b.Publisher,
-                PublishYear = b.PublishYear,
-                Ubc = b.UbcBkb
-            };
+            if (book is null)
+                throw new ApiException("Книга не найдена", 404);
+
+            return MapToResponse(book);
         }
 
-        public async Task CreateBook(CreateBook dto)
+        public async Task<GetBookResponse> CreateBook(CreateBook dto)
         {
             Validator.NotNull("dto", dto);
+            ValidateBookFields(dto.Isbn, dto.Title, dto.Description, dto.AuthorId, dto.Publisher, dto.PublishYear, dto.UbcBkb);
 
-            Validator.IsbnField("ISBN", dto.Isbn);
-            Validator.StringField("Название", dto.Title, length: 200, minLength: 1);
-            Validator.OptionalStringField("Описание", dto.Description, length: 2000);
-            Validator.PositiveIntField("AuthorId", dto.AuthorId);
-            Validator.StringField("Издательство", dto.Publisher, length: 150);
-            Validator.YearField("Год публикации", dto.PublishYear);
-            Validator.OptionalStringField("УДК/ББК", dto.UbcBkb, length: 50);
-
-            if (!await _context.Authors.AnyAsync(a => a.Id == dto.AuthorId))
-                throw new ApiException("Автор не найден", 400);
+            var author = await _context.Authors.FirstOrDefaultAsync(a => a.Id == dto.AuthorId)
+                         ?? throw new ApiException("Автор не найден", 400);
 
             if (await _context.Books.AnyAsync(b => b.Isbn == dto.Isbn))
                 throw new ApiException($"Книга с ISBN {dto.Isbn} уже существует", 409);
 
-            Book book = new Book()
+            var book = new Book
             {
-                Isbn = dto.Isbn,
-                Title = dto.Title,
-                Description = dto.Description,
+                Isbn = dto.Isbn.Trim(),
+                Title = dto.Title.Trim(),
+                Description = dto.Description?.Trim() ?? "",
                 AuthorId = dto.AuthorId,
-                Publisher = dto.Publisher,
+                Author = author,                  // используем уже загруженного автора
+                Publisher = dto.Publisher.Trim(),
                 PublishYear = dto.PublishYear,
-                UbcBkb = dto.UbcBkb
+                UbcBkb = dto.UbcBkb?.Trim() ?? ""
             };
 
             _context.Books.Add(book);
-            var result = await _context.SaveChangesAsync();
-            if (result == 0) throw new ApiException("Не удалось сохранить данные", 500);
+            await _context.SaveChangesAsync();
+
+            return MapToResponse(book);
         }
 
-        public async Task UpdateBook(int id, UpdateBook dto)
+        public async Task<GetBookResponse> UpdateBook(int id, UpdateBook dto)
         {
             Validator.NotNull("dto", dto);
             Validator.PositiveIntField("Id", id);
+            ValidateBookFields(dto.Isbn, dto.Title, dto.Description, dto.AuthorId, dto.Publisher, dto.PublishYear, dto.UbcBkb);
 
-            var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == id);
-            if (book is null)
-                throw new ApiException($"Книга с Id={id} не найдена", 404);
-
-            Validator.IsbnField("ISBN", dto.Isbn);
-            Validator.StringField("Название", dto.Title, length: 200, minLength: 1);
-            Validator.OptionalStringField("Описание", dto.Description, length: 2000);
-            Validator.PositiveIntField("AuthorId", dto.AuthorId);
-            Validator.StringField("Издательство", dto.Publisher, length: 150);
-            Validator.YearField("Год публикации", dto.PublishYear);
-            Validator.OptionalStringField("УДК/ББК", dto.UbcBkb, length: 50);
+            var book = await _context.Books
+                .Include(b => b.Author)
+                .FirstOrDefaultAsync(b => b.Id == id)
+                ?? throw new ApiException($"Книга с Id={id} не найдена", 404);
 
             if (!await _context.Authors.AnyAsync(a => a.Id == dto.AuthorId))
                 throw new ApiException("Автор не найден", 400);
 
-            var isbnTaken = await _context.Books
-                .AnyAsync(b => b.Isbn == dto.Isbn && b.Id != id);
-            if (isbnTaken)
+            if (await _context.Books.AnyAsync(b => b.Isbn == dto.Isbn && b.Id != id))
                 throw new ApiException($"Книга с ISBN {dto.Isbn} уже существует", 409);
 
             book.Isbn = dto.Isbn.Trim();
@@ -130,23 +115,43 @@ namespace AvikLibrary.Core.Services.ForApi
             book.PublishYear = dto.PublishYear;
             book.UbcBkb = dto.UbcBkb?.Trim() ?? "";
 
-            var result = await _context.SaveChangesAsync();
-            if (result == 0) throw new ApiException("Не удалось сохранить данные", 500);
+            await _context.SaveChangesAsync();
+            return MapToResponse(book);
         }
 
         public async Task DeleteBook(int id)
         {
             Validator.PositiveIntField("Id", id);
 
-            var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == id);
-            if (book is null)
-                throw new ApiException($"Книга с Id={id} не найдена", 404);
+            var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == id)
+                        ?? throw new ApiException($"Книга с Id={id} не найдена", 404);
 
             _context.Books.Remove(book);
-            var result = await _context.SaveChangesAsync();
-            if (result == 0) throw new ApiException("Не удалось сохранить данные", 500);
+            await _context.SaveChangesAsync();
         }
 
+        private static void ValidateBookFields(
+            string isbn, string title, string? description, int authorId,
+            string publisher, int publishYear, string? ubc)
+        {
+            Validator.IsbnField("ISBN", isbn);
+            Validator.StringField("Название", title, length: 200, minLength: 1);
+            Validator.OptionalStringField("Описание", description, length: 2000);
+            Validator.PositiveIntField("AuthorId", authorId);
+            Validator.StringField("Издательство", publisher, length: 150);
+            Validator.YearField("Год публикации", publishYear);
+            Validator.OptionalStringField("УДК/ББК", ubc, length: 50);
+        }
 
+        private static GetBookResponse MapToResponse(Book b) => new()
+        {
+            Isbn = b.Isbn,
+            Title = b.Title,
+            Description = b.Description ?? "",
+            AuthorName = b.Author.FullName,
+            Publisher = b.Publisher,
+            PublishYear = b.PublishYear,
+            Ubc = b.UbcBkb ?? ""
+        };
     }
 }

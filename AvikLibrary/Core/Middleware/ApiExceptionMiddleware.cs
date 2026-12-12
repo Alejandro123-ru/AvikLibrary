@@ -1,4 +1,6 @@
-﻿namespace AvikLibrary.Core.Middleware
+﻿using Microsoft.EntityFrameworkCore;
+
+namespace AvikLibrary.Core.Middleware
 {
     public class ApiExceptionMiddleware
     {
@@ -22,6 +24,10 @@
             catch (ConfigurationException)
             {
                 await WriteErrorAsync(context, 500, "Внутренняя ошика сервера");
+            }
+            catch (DbUpdateException ex)
+            {
+                await WriteErrorAsync(context, 500, ex.Message);
             }
             catch (Exception)
             {

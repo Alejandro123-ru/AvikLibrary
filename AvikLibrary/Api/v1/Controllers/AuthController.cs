@@ -24,17 +24,14 @@ namespace AvikLibrary.Api.v1.Controllers
 
         [HttpGet]
         [Route("login")]
-        public async Task<LoginResponse> LoginAsync([FromBody] LoginRequest request) 
-            => await _authService.LoginAsync(request);
+        public async Task<IActionResult> LoginAsync([FromBody] LoginRequest request) 
+            => Ok(await _authService.LoginAsync(request));
 
 
         [HttpGet]
         [Route("refresh")]
-        public async Task<RefreshResponse> RefreshAsync([FromBody] RefreshRequest request)
-        {
-
-            return await _authService.RefreshAsync(request);
-        }
+        public async Task<IActionResult> RefreshAsync([FromBody] RefreshRequest request)
+            => Ok(await _authService.RefreshAsync(request));
            
         
     }

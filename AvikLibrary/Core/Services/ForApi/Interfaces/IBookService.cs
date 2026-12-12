@@ -8,8 +8,8 @@ namespace AvikLibrary.Core.Services.ForApi.Interfaces
         Task<PagedResult<GetBookResponse>> GetAllBooks(int page, int pageSize);
         Task<GetBookResponse> GetBook(int id);
 
-        Task CreateBook(CreateBook dto);
-        Task UpdateBook(int id, UpdateBook dto);
+        Task<GetBookResponse> CreateBook(CreateBook dto);
+        Task<GetBookResponse> UpdateBook(int id, UpdateBook dto);
         Task DeleteBook(int id);
 
     }
