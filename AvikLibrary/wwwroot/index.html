@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Главная</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <h1 class="page-title">Библиотека техникума</h1>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number" id="stat-books">-</span>
+                <span class="stat-label">Книг в фонде</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="stat-copies">-</span>
+                <span class="stat-label">Экземпляров</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="stat-loans">-</span>
+                <span class="stat-label">Активных выдач</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="stat-overdue">-</span>
+                <span class="stat-label">Просрочено</span>
+            </div>
+        </div>
+
+        <div class="alert alert-info" style="margin-top: 30px;">
+            Добро пожаловать в информационную систему библиотеки. Используйте навигацию в верхнем меню для работы с каталогом, выдачами и читателями.
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireAuth()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            // Показываем/скрываем ссылки по роли
+            const readersLink = document.querySelector('a[href="/readers/index.html"]');
+            const usersLink = document.querySelector('a[href="/users/index.html"]');
+            const copiesLink = document.querySelector('a[href="/copies/index.html"]');
+
+            if (role !== 0) {
+                if (readersLink) readersLink.style.display = 'none';
+                if (usersLink) usersLink.style.display = 'none';
+                if (copiesLink) copiesLink.style.display = 'none';
+            }
+
+            // Загрузка статистики
+            try {
+                const booksRes = await api.getBooks({ page: 1, pageSize: 1 });
+                document.getElementById('stat-books').textContent = booksRes.totalCount || 0;
+
+                const copiesRes = await api.getCopies();
+                document.getElementById('stat-copies').textContent = copiesRes.length || 0;
+
+                const loansRes = await api.getLoans({ page: 1, pageSize: 1 });
+                document.getElementById('stat-loans').textContent = loansRes.totalCount || 0;
+
+                const overdueRes = await api.getLoans({ page: 1, pageSize: 1, overdueOnly: true });
+                document.getElementById('stat-overdue').textContent = overdueRes.totalCount || 0;
+            } catch (err) {
+                console.error('Ошибка загрузки статистики:', err);
+            }
+        });
+    </script>
+</body>
+</html>

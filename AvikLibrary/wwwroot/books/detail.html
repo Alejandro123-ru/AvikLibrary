@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Книга</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <nav style="margin-bottom: 20px;">
+            <a href="/books/index.html">← Назад в каталог</a>
+        </nav>
+
+        <div id="bookDetailContainer">
+            <div class="empty-state">Загрузка книги...</div>
+        </div>
+
+        <!-- Блок ИИ -->
+        <div class="ai-block" id="aiBookBlock">
+            <h3>Задать вопрос ИИ о книге</h3>
+            <p style="font-size: 13px; color: #666; margin-bottom: 10px;">
+                Вы можете задать вопрос о данной книге искусственному интеллекту.
+            </p>
+            <textarea id="aiQuestion" placeholder="Напишите ваш вопрос о книге..."></textarea>
+            <div style="margin-top: 10px;">
+                <button id="btnAskAI" class="btn-primary">Отправить</button>
+            </div>
+            <div class="ai-loading" id="aiLoading">ИИ думает...</div>
+            <div class="ai-response" id="aiResponse"></div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireAuth()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const bookId = urlParams.get('id');
+
+            if (!bookId) {
+                document.getElementById('bookDetailContainer').innerHTML =
+                    '<div class="alert alert-error">Книга не указана.</div>';
+                return;
+            }
+
+            const container = document.getElementById('bookDetailContainer');
+
+            try {
+                const book = await api.getBook(bookId);
+
+                document.title = `AvikLibrary — ${book.title}`;
+
+                // Получаем экземпляры книги (копии)
+                const copies = await api.getCopies();
+
+                const bookCopies = copies.filter(c => c.bookId == bookId);
+
+                let html = `
+                    <h1 class="page-title">${escapeHtml(book.title)}</h1>
+
+                    <div class="book-detail-grid">
+                        <div class="book-detail-info">
+                            <table class="data-table" style="margin-bottom: 25px;">
+                                <tr><th>ISBN</th><td>${escapeHtml(book.isbn)}</td></tr>
+                                <tr><th>Автор</th><td>${escapeHtml(book.authorName || 'Не указан')}</td></tr>
+                                <tr><th>Описание</th><td style="max-width: 500px;">${escapeHtml(book.description || '-')}</td></tr>
+                                <tr><th>Издательство</th><td>${escapeHtml(book.publisher || '-')}</td></tr>
+                                <tr><th>Год издания</th><td>${book.publishYear || '-'}</td></tr>
+                                <tr><th>УДК / ББК</th><td>${escapeHtml(book.ubc || book.ubcBkb || '-')}</td></tr>
+                                <tr><th>Дата добавления</th><td>${formatDate(book.createdAt)}</td></tr>
+                            </table>
+
+                            ${role === 0 ? `
+                                <div style="margin-bottom: 20px;">
+                                    <a href="/books/edit.html?id=${book.id}" class="btn-primary">Редактировать книгу</a>
+                                    <button onclick="deleteBook(${book.id})" class="btn-secondary">Удалить книгу</button>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div class="book-detail-copies">
+                            <h3>Экземпляры книги (${bookCopies.length})</h3>
+                            <div class="copies-table">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Инв. номер</th>
+                                            <th>Статус</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${bookCopies.map(c => `
+                                            <tr>
+                                                <td>${c.inventoryNumber}</td>
+                                                <td><span class="status-badge ${statusBadgeClass(c.status)}">${statusLabel(c.status)}</span></td>
+                                            </tr>
+                                        `).join('') || '<tr><td colspan="2" style="text-align:center;">Нет экземпляров</td></tr>'}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            ${role === 0 && bookCopies.some(c => c.status === 'Available') ? `
+                                <div style="margin-top: 20px;">
+                                    <a href="/loans/create.html?copyId=${bookCopies.find(c => c.status === 'Available').id}" class="btn-primary">Оформить выдачу этого экземпляра</a>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+
+                container.innerHTML = html;
+
+                // Блок ИИ
+                const btnAskAI = document.getElementById('btnAskAI');
+                const aiQuestion = document.getElementById('aiQuestion');
+                const aiResponse = document.getElementById('aiResponse');
+                const aiLoading = document.getElementById('aiLoading');
+
+                btnAskAI.addEventListener('click', async () => {
+                    const question = aiQuestion.value.trim();
+                    if (!question) {
+                        showError('Введите вопрос.');
+                        return;
+                    }
+
+                    aiLoading.style.display = 'block';
+                    aiResponse.textContent = '';
+                    btnAskAI.disabled = true;
+
+                    try {
+                        const res = await api.askAI(bookId, question);
+                        aiResponse.textContent = res.answer || res.response || JSON.stringify(res);
+                    } catch (err) {
+                        aiResponse.textContent = 'Ошибка получения ответа от ИИ.';
+                        aiResponse.style.color = '#cc0000';
+                    } finally {
+                        aiLoading.style.display = 'none';
+                        btnAskAI.disabled = false;
+                    }
+                });
+
+            } catch (err) {
+                container.innerHTML = '<div class="alert alert-error">Книга не найдена.</div>';
+            }
+        });
+
+        async function deleteBook(id) {
+            if (!confirm('Удалить эту книгу? Все связанные экземпляры и выдачи тоже будут удалены.')) return;
+            try {
+                await api.deleteBook(id);
+                window.location.href = '/books/index.html';
+            } catch (err) {
+                showError('Не удалось удалить книгу.');
+            }
+        }
+    </script>
+</body>
+</html>

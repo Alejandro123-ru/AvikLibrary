@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Экземпляры книг</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <h1 class="page-title">Экземпляры книг</h1>
+
+        <div style="margin-bottom: 25px;">
+            <a href="#" id="btnCreateCopy" class="btn-primary role-librarian-only">+ Создать экземпляр</a>
+        </div>
+
+        <div id="copiesContainer"></div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireLibrarian()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            const container = document.getElementById('copiesContainer');
+
+            try {
+                const copies = await api.getCopies();
+
+                if (!copies || copies.length === 0) {
+                    container.innerHTML = '<div class="empty-state">Экземпляры не найдены.</div>';
+                    return;
+                }
+
+                const columns = [
+                    { key: 'id', label: 'ID' },
+                    { key: 'inventoryNumber', label: 'Инв. номер' },
+                    { key: 'status', label: 'Статус', format: statusLabel },
+                    { key: 'bookTitle', label: 'Книга', format: (v, row) => row.book?.title || '-' },
+                ];
+
+                function rowActions(copy, td) {
+                    const statuses = ['Available', 'Loaned', 'Lost', 'WrittenOff'];
+                    const select = document.createElement('select');
+                    select.className = 'input-permaviat';
+                    select.style.width = '120px';
+                    select.style.marginRight = '5px';
+                    statuses.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s;
+                        opt.textContent = statusLabel(s);
+                        if (s === copy.status) opt.selected = true;
+                        select.appendChild(opt);
+                    });
+                    select.addEventListener('change', async () => {
+                        try {
+                            await api.updateCopyStatus(copy.id, select.value);
+                            showSuccess('Статус обновлён.');
+                        } catch (err) {
+                            showError('Ошибка обновления статуса.');
+                        }
+                    });
+                    td.appendChild(select);
+
+                    const btnDel = document.createElement('button');
+                    btnDel.textContent = 'Удалить';
+                    btnDel.className = 'btn-small btn-secondary';
+                    btnDel.style.padding = '4px 8px';
+                    btnDel.style.fontSize = '11px';
+                    btnDel.onclick = async () => {
+                        if (!confirm('Удалить экземпляр?')) return;
+                        try {
+                            await api.deleteCopy(copy.id);
+                            location.reload();
+                        } catch (err) {
+                            showError('Ошибка удаления.');
+                        }
+                    };
+                    td.appendChild(btnDel);
+                }
+
+                renderTable('copiesContainer', copies, columns, rowActions);
+            } catch (err) {
+                container.innerHTML = '<div class="alert alert-error">Ошибка загрузки экземпляров.</div>';
+            }
+
+            document.getElementById('btnCreateCopy').addEventListener('click', (e) => {
+                e.preventDefault();
+                // Простая форма создания через prompt
+                const invNum = prompt('Введите инвентарный номер:');
+                if (!invNum) return;
+                const status = prompt('Статус (Available / Loaned / Lost / WrittenOff):', 'Available');
+                if (!status) return;
+                const bookId = prompt('ID книги:');
+                if (!bookId) return;
+
+                api.createCopy({
+                    bookId: parseInt(bookId, 10),
+                    inventoryNumber: parseInt(invNum, 10),
+                    status: status,
+                }).then(() => {
+                    showSuccess('Экземпляр создан.');
+                    location.reload();
+                }).catch(() => showError('Ошибка создания экземпляра.'));
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Возврат книги</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <h1 class="page-title">Возврат книги</h1>
+
+        <div id="returnContainer">
+            <div class="empty-state">Загрузка выдачи...</div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireLibrarian()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const loanId = urlParams.get('id');
+
+            if (!loanId) {
+                document.getElementById('returnContainer').innerHTML =
+                    '<div class="alert alert-error">Выдача не указана.</div>';
+                return;
+            }
+
+            const container = document.getElementById('returnContainer');
+
+            try {
+                const loan = await api.getLoan(loanId);
+
+                const overdue = loan.returnDate == null && new Date(loan.dueDate) < new Date();
+                const fine = overdue
+                    ? ((new Date() - new Date(loan.dueDate)) / (1000 * 60 * 60 * 24) * 10).toFixed(2)
+                    : '0.00';
+
+                container.innerHTML = `
+                    <table class="data-table" style="margin-bottom: 25px;">
+                        <tr><th>Книга</th><td>${escapeHtml(loan.copy?.book?.title || '-')}</td></tr>
+                        <tr><th>Экземпляр</th><td>${loan.copy?.inventoryNumber || '-'}</td></tr>
+                        <tr><th>Читатель</th><td>${escapeHtml(loan.reader?.fullName || '-')}</td></tr>
+                        <tr><th>Дата выдачи</th><td>${formatDate(loan.loanDate)}</td></tr>
+                        <tr><th>Срок возврата</th><td>${formatDate(loan.dueDate)}</td></tr>
+                        <tr><th>Просрочено</th><td style="color: ${overdue ? '#cc0000' : '#2d5a2d'};">
+                            ${overdue ? 'Да' : 'Нет'}
+                        </td></tr>
+                        <tr><th>Расчётный штраф</th><td>${formatCurrency(fine)}</td></tr>
+                    </table>
+
+                    <div class="form-card">
+                        <form id="returnForm">
+                            <div class="form-group">
+                                <label for="returnDate">Фактическая дата возврата</label>
+                                <input type="date" id="returnDate" name="returnDate" class="input-permaviat" required>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">Подтвердить возврат</button>
+                                <a href="/loans/index.html" class="btn-secondary">Отмена</a>
+                            </div>
+                        </form>
+                    </div>
+                `;
+
+                // Установка даты по умолчания — сегодня
+                document.getElementById('returnDate').valueAsDate = new Date();
+
+                document.getElementById('returnForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const btn = e.target.querySelector('button[type="submit"]');
+                    btn.disabled = true;
+                    btn.textContent = 'Обработка...';
+
+                    try {
+                        await api.returnLoan({
+                            loanId: parseInt(loanId, 10),
+                            returnDate: document.getElementById('returnDate').value,
+                        });
+                        showSuccess('Книга возвращена.');
+                        window.location.href = '/loans/index.html';
+                    } catch (err) {
+                        console.error(err);
+                    } finally {
+                        btn.disabled = false;
+                        btn.textContent = 'Подтвердить возврат';
+                    }
+                });
+
+            } catch (err) {
+                container.innerHTML = '<div class="alert alert-error">Выдача не найдена.</div>';
+            }
+        });
+    </script>
+</body>
+</html>

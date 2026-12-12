@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Каталог книг</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html" class="active">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <h1 class="page-title">Каталог книг</h1>
+
+        <div style="display: flex; gap: 15px; margin-bottom: 25px; align-items: flex-end; flex-wrap: wrap;">
+            <input type="text" id="searchInput" class="input-permaviat" placeholder="Поиск по названию, автору, ISBN..." style="max-width: 400px;">
+            <button id="btnSearch" class="btn-primary">Искать</button>
+            <a href="/books/create.html" class="btn-primary role-librarian-only" style="margin-left: auto;">+ Создать книгу</a>
+        </div>
+
+        <div id="booksContainer"></div>
+        <div id="booksPagination" class="pagination" style="margin-top: 20px;"></div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireAuth()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            const searchInput = document.getElementById('searchInput');
+            const btnSearch = document.getElementById('btnSearch');
+            const booksContainer = document.getElementById('booksContainer');
+            const paginationEl = document.getElementById('booksPagination');
+
+            let currentPage = 1;
+            const pageSize = 10;
+            let currentSearch = '';
+
+            async function loadBooks() {
+                booksContainer.innerHTML = '<div class="empty-state">Загрузка...</div>';
+
+                try {
+                    const params = {
+                        page: currentPage,
+                        pageSize: pageSize,
+                        search: currentSearch,
+                    };
+                    const data = await api.getBooks(params);
+
+                    if (!data.items || data.items.length === 0) {
+                        booksContainer.innerHTML = '<div class="empty-state">Книги не найдены.</div>';
+                        paginationEl.innerHTML = '';
+                        return;
+                    }
+
+                    const columns = [
+                        { key: 'isbn', label: 'ISBN' },
+                        { key: 'title', label: 'Название' },
+                        { key: 'authorName', label: 'Автор' },
+                        { key: 'publishYear', label: 'Год' },
+                        { key: 'publisher', label: 'Издательство' },
+                    ];
+
+                    function rowActions(book, td) {
+                        const btn = document.createElement('a');
+                        btn.href = `/books/detail.html?id=${book.id}`;
+                        btn.textContent = 'Подробнее';
+                        btn.className = 'btn-small btn-primary';
+                        btn.style.padding = '6px 12px';
+                        btn.style.fontSize = '12px';
+                        td.appendChild(btn);
+                    }
+
+                    renderTable('booksContainer', data.items, columns, rowActions);
+
+                    // Пагинация
+                    const totalPages = Math.ceil(data.totalCount / pageSize);
+                    let paginationHtml = '';
+                    for (let i = 1; i <= totalPages; i++) {
+                        paginationHtml += `<a href="#" data-page="${i}" class="${i === currentPage ? 'current' : ''}">${i}</a>`;
+                    }
+                    paginationEl.innerHTML = paginationHtml;
+
+                    paginationEl.querySelectorAll('a').forEach(a => {
+                        a.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            currentPage = parseInt(a.dataset.page);
+                            loadBooks();
+                        });
+                    });
+                } catch (err) {
+                    booksContainer.innerHTML = '<div class="alert alert-error">Ошибка загрузки каталога.</div>';
+                }
+            }
+
+            btnSearch.addEventListener('click', () => {
+                currentSearch = searchInput.value.trim();
+                currentPage = 1;
+                loadBooks();
+            });
+
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    currentSearch = searchInput.value.trim();
+                    currentPage = 1;
+                    loadBooks();
+                }
+            });
+
+            loadBooks();
+        });
+    </script>
+</body>
+</html>

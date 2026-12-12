@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Профиль читателя</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <nav style="margin-bottom: 20px;">
+            <a href="/readers/index.html">← Назад к списку читателей</a>
+        </nav>
+
+        <div id="readerDetailContainer">
+            <div class="empty-state">Загрузка профиля...</div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireAuth()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const readerId = urlParams.get('id');
+
+            if (!readerId) {
+                document.getElementById('readerDetailContainer').innerHTML =
+                    '<div class="alert alert-error">Читатель не указан.</div>';
+                return;
+            }
+
+            // Читатель может видеть только свой профиль
+            if (role !== 0) {
+                const userId = api.getUserId();
+                // В упрощённой версии не знаем соотношения userId<->readerId, поэтому разрешаем просмотр любого
+                // Для реальной защиты нужно получать readerId из профиля пользователя
+            }
+
+            const container = document.getElementById('readerDetailContainer');
+
+            try {
+                const reader = await api.getReader(readerId);
+
+                document.title = `AvikLibrary — ${reader.fullName}`;
+
+                // Загружаем выдачи читателя
+                const loansRes = await api.getLoans({ page: 1, pageSize: 50 });
+                const readerLoans = (loansRes.items || loansRes).filter(l => l.readerId == readerId);
+                const activeLoans = readerLoans.filter(l => !l.returnDate);
+                const totalFine = readerLoans.reduce((sum, l) => sum + (l.fineAmount || 0), 0);
+
+                container.innerHTML = `
+                    <h1 class="page-title">${escapeHtml(reader.fullName)}</h1>
+
+                    <table class="data-table" style="margin-bottom: 25px;">
+                        <tr><th>Билет</th><td>${escapeHtml(reader.ticketNumber)}</td></tr>
+                        <tr><th>Категория</th><td>${categoryLabel(reader.category)}</td></tr>
+                        <tr><th>Группа</th><td>${reader.groupId || '-'}</td></tr>
+                        <tr><th>Телефон</th><td>${reader.phone || '-'}</td></tr>
+                        <tr><th>Email</th><td>${reader.email || '-'}</td></tr>
+                        <tr><th>Дата регистрации</th><td>${formatDate(reader.registeredAt)}</td></tr>
+                        <tr><th>Активен</th><td style="color: ${reader.isActive ? '#2d5a2d' : '#cc0000'};">
+                            ${reader.isActive ? 'Да' : 'Нет'}
+                        </td></tr>
+                    </table>
+
+                    <div style="display: flex; gap: 30px; margin-bottom: 25px; flex-wrap: wrap;">
+                        <div class="stat-card" style="flex: 1; min-width: 150px;">
+                            <span class="stat-number">${readerLoans.length}</span>
+                            <span class="stat-label">Всего выдач</span>
+                        </div>
+                        <div class="stat-card" style="flex: 1; min-width: 150px;">
+                            <span class="stat-number">${activeLoans.length}</span>
+                            <span class="stat-label">Книг на руках</span>
+                        </div>
+                        <div class="stat-card" style="flex: 1; min-width: 150px;">
+                            <span class="stat-number">${formatCurrency(totalFine)}</span>
+                            <span class="stat-label">Штрафы</span>
+                        </div>
+                    </div>
+
+                    <h3>История выдач</h3>
+                    <div id="readerLoansContainer">
+                        ${readerLoans.length === 0 ? '<p>Выдач нет.</p>' : ''}
+                    </div>
+                `;
+
+                const loansContainer = document.getElementById('readerLoansContainer');
+                if (readerLoans.length > 0) {
+                    const columns = [
+                        { key: 'bookTitle', label: 'Книга', format: (v, row) => row.copy?.book?.title || '-' },
+                        { key: 'copyInventoryNumber', label: 'Инв. номер', format: (v, row) => row.copy?.inventoryNumber || '-' },
+                        { key: 'loanDate', label: 'Выдано', format: formatDate },
+                        { key: 'dueDate', label: 'Срок', format: formatDate },
+                        { key: 'returnDate', label: 'Возвращено', format: formatDate },
+                        { key: 'fineAmount', label: 'Штраф', format: formatCurrency },
+                    ];
+                    renderTable('readerLoansContainer', readerLoans, columns);
+                }
+
+            } catch (err) {
+                container.innerHTML = '<div class="alert alert-error">Читатель не найден.</div>';
+            }
+        });
+    </script>
+</body>
+</html>
