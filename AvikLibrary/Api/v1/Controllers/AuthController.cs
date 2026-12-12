@@ -30,8 +30,12 @@ namespace AvikLibrary.Api.v1.Controllers
 
         [HttpGet]
         [Route("refresh")]
-        public async Task<RefreshResponse> RefreshAsync([FromBody] RefreshRequest request) 
-            => await _authService.RefreshAsync(request);
+        public async Task<RefreshResponse> RefreshAsync([FromBody] RefreshRequest request)
+        {
+
+            return await _authService.RefreshAsync(request);
+        }
+           
         
     }
 }

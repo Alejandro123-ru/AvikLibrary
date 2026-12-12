@@ -124,11 +124,11 @@ namespace AvikLibrary.Core.Services.ForApi
 
             book.Isbn = dto.Isbn.Trim();
             book.Title = dto.Title.Trim();
-            book.Description = dto.Description?.Trim();
+            book.Description = dto.Description?.Trim() ?? "";
             book.AuthorId = dto.AuthorId;
             book.Publisher = dto.Publisher.Trim();
             book.PublishYear = dto.PublishYear;
-            book.UbcBkb = dto.UbcBkb?.Trim();
+            book.UbcBkb = dto.UbcBkb?.Trim() ?? "";
 
             var result = await _context.SaveChangesAsync();
             if (result == 0) throw new ApiException("Не удалось сохранить данные", 500);
