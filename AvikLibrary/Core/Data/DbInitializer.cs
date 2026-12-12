@@ -10,16 +10,8 @@ namespace AvikLibrary.Core.Data
         {
             context.Database.EnsureCreated();
 
-            context.Database.ExecuteSqlRaw($"DELETE FROM `Authors`;");
-            context.Database.ExecuteSqlRaw($"DELETE FROM `Disciplines`;");
-            context.Database.ExecuteSqlRaw($"DELETE FROM `Books`;");
-            context.Database.ExecuteSqlRaw($"DELETE FROM `BookDisciplines`;");
-            context.Database.ExecuteSqlRaw($"DELETE FROM `BookCopies`;");
-            context.Database.ExecuteSqlRaw($"DELETE FROM `Groups`;");
-            context.Database.ExecuteSqlRaw($"DELETE FROM `Loans`;"); 
-            context.Database.ExecuteSqlRaw($"DELETE FROM `Readers`;");
-            context.Database.ExecuteSqlRaw($"DELETE FROM `Users`;");
-            
+            context.Database.ExecuteSqlRaw("CALL ClearAllTables();");
+
 
             var authors = new[]
             {
