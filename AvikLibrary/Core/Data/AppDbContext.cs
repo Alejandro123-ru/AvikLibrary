@@ -27,12 +27,6 @@ namespace AvikLibrary.Core.Data
             modelBuilder.Entity<BookDiscipline>()
                 .HasKey(bd => new { bd.BookId, bd.DisciplineId });
 
-            // Точность decimal для штрафа
-            modelBuilder.Entity<Book>()
-                .Property(b => b.FinePerDay)
-                .HasPrecision(10, 2);
-
-            // Уникальные индексы
             modelBuilder.Entity<Book>().HasIndex(b => b.Isbn).IsUnique();
             modelBuilder.Entity<Reader>().HasIndex(r => r.TicketNumber).IsUnique();
             modelBuilder.Entity<User>().HasIndex(u => u.Login).IsUnique();

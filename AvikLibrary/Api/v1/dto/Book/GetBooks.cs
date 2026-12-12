@@ -1,9 +1,9 @@
-﻿namespace AvikLibrary.Api.v1.dto
+﻿namespace AvikLibrary.Api.v1.dto.Book
 {
 
     public class GetBooksResponse
     {
-       public List<GetBookResponse> Books {  get; set; } = new List<GetBookResponse>();
+        public List<GetBookResponse> Books { get; set; } = new List<GetBookResponse>();
     }
 
 

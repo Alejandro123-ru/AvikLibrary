@@ -1,4 +1,4 @@
-﻿using AvikLibrary.Api.v1.dto;
+﻿using AvikLibrary.Api.v1.dto.Book;
 using static AvikLibrary.Api.v1.dto.Pagination;
 
 namespace AvikLibrary.Core.Services.ForApi.Interfaces
@@ -7,6 +7,10 @@ namespace AvikLibrary.Core.Services.ForApi.Interfaces
     {
         Task<PagedResult<GetBookResponse>> GetAllBooks(int page, int pageSize);
         Task<GetBookResponse> GetBook(int id);
+
+        Task CreateBook(CreateBook dto);
+        Task UpdateBook(int id, UpdateBook dto);
+        Task DeleteBook(int id);
 
     }
 }
