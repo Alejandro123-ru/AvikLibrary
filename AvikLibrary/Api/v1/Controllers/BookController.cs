@@ -5,7 +5,9 @@ using static AvikLibrary.Api.v1.dto.Pagination;
 
 namespace AvikLibrary.Api.v1.Controllers
 {
-    public class BookController
+    [ApiController]
+    [Route("api/[controller]")]
+    public class BookController : Controller
     {
         private IBookService _service;
 
@@ -15,6 +17,30 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpGet]
-        public async Task<PagedResult<GetBookResponse>>
+        public async Task<IActionResult> GetAllBooks([FromBody] GetBooksRequest request) => Ok(await _service.GetAllBooks(request.page, request.pageSize));
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetBookById(int id) => Ok(await _service.GetBookById(id));
+
+        [HttpPost]
+        public async Task<IActionResult> CreateBook(CreateBook request)
+        {
+            await _service.CreateBook(request);
+            return Ok();
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateBook(int id, UpdateBook request)
+        {
+            await _service.UpdateBook(id, request);
+            return Ok();
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteBook(int id)
+        {
+            await _service.DeleteBook(id);
+            return Ok();
+        }
     }
 }

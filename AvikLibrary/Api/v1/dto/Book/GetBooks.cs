@@ -17,4 +17,10 @@
         public int PublishYear { get; set; }
         public string Ubc { get; set; } = null!;
     }
+
+    public class GetBooksRequest
+    {
+        public int page;
+        public int pageSize;
+    }
 }

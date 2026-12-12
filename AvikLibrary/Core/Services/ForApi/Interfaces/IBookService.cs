@@ -6,7 +6,7 @@ namespace AvikLibrary.Core.Services.ForApi.Interfaces
     public interface IBookService
     {
         Task<PagedResult<GetBookResponse>> GetAllBooks(int page, int pageSize);
-        Task<GetBookResponse> GetBook(int id);
+        Task<GetBookResponse> GetBookById(int id);
 
         Task CreateBook(CreateBook dto);
         Task UpdateBook(int id, UpdateBook dto);

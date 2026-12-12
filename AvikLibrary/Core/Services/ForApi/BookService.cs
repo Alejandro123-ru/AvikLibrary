@@ -45,7 +45,7 @@ namespace AvikLibrary.Core.Services.ForApi
             };
         }
 
-        public async Task<GetBookResponse> GetBook(int id)
+        public async Task<GetBookResponse> GetBookById(int id)
         {
             var existingBook = await _context.Books.FirstOrDefaultAsync(b => b.Id == id);
             if (existingBook is null) throw new ApiException("Книга не найдена", 404);
@@ -146,7 +146,5 @@ namespace AvikLibrary.Core.Services.ForApi
             var result = await _context.SaveChangesAsync();
             if (result == 0) throw new ApiException("Не удалось сохранить данные", 500);
         }
-
-
     }
 }
