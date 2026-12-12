@@ -148,7 +148,7 @@ namespace AvikLibrary.Core.Services.ForApi
             Isbn = b.Isbn,
             Title = b.Title,
             Description = b.Description ?? "",
-            AuthorName = b.Author.FullName,
+            AuthorName = b.Author?.FullName ?? "",
             Publisher = b.Publisher,
             PublishYear = b.PublishYear,
             Ubc = b.UbcBkb ?? ""

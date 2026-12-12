@@ -55,56 +55,56 @@ namespace AvikLibrary.Core.Data
                     Isbn = "978-5-17-118123-4", Title = "Война и мир",
                     Description = "Роман-эпопея о русском обществе эпохи войн с Наполеоном.",
                     AuthorId = authors[0].Id, Publisher = "АСТ", PublishYear = 1869,
-                    UbcBkb = "84(2)6", FinePerDay = 5.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "84(2)6", CreatedAt = DateTime.UtcNow
                 },
                 new Book
                 {
                     Isbn = "978-5-04-094567-8", Title = "Преступление и наказание",
                     Description = "Роман о бывшем студенте Раскольникове.",
                     AuthorId = authors[1].Id, Publisher = "АСТ", PublishYear = 1866,
-                    UbcBkb = "84(2)6", FinePerDay = 5.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "84(2)6", CreatedAt = DateTime.UtcNow
                 },
                 new Book
                 {
                     Isbn = "978-5-04-116789-3", Title = "Вишнёвый сад",
                     Description = "Пьеса о распаде дворянской семьи.",
                     AuthorId = authors[2].Id, Publisher = "Эксмо", PublishYear = 1904,
-                    UbcBkb = "84(2)6", FinePerDay = 3.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "84(2)6", CreatedAt = DateTime.UtcNow
                 },
                 new Book
                 {
                     Isbn = "978-5-17-090123-1", Title = "Евгений Онегин",
                     Description = "Роман в стихах.",
                     AuthorId = authors[3].Id, Publisher = "АСТ", PublishYear = 1833,
-                    UbcBkb = "84(2)6", FinePerDay = 3.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "84(2)6", CreatedAt = DateTime.UtcNow
                 },
                 new Book
                 {
                     Isbn = "978-5-04-098765-4", Title = "Мастер и Маргарита",
                     Description = "Роман о дьяволе, посетившем Москву.",
                     AuthorId = authors[4].Id, Publisher = "Эксмо", PublishYear = 1967,
-                    UbcBkb = "84(2)6", FinePerDay = 5.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "84(2)6", CreatedAt = DateTime.UtcNow
                 },
                 new Book
                 {
                     Isbn = "978-5-4461-0953-8", Title = "Чистый код",
                     Description = "Практики написания поддерживаемого кода.",
                     AuthorId = authors[5].Id, Publisher = "Питер", PublishYear = 2008,
-                    UbcBkb = "32.973", FinePerDay = 10.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "32.973", CreatedAt = DateTime.UtcNow
                 },
                 new Book
                 {
                     Isbn = "978-5-4461-1342-7", Title = "Программист-прагматик",
                     Description = "Путь от подмастерья к мастеру.",
                     AuthorId = authors[6].Id, Publisher = "Питер", PublishYear = 1999,
-                    UbcBkb = "32.973", FinePerDay = 10.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "32.973", CreatedAt = DateTime.UtcNow
                 },
                 new Book
                 {
                     Isbn = "978-5-4461-1111-1", Title = "Искусство программирования",
                     Description = "Классика алгоритмики.",
                     AuthorId = authors[7].Id, Publisher = "Питер", PublishYear = 2010,
-                    UbcBkb = "32.973", FinePerDay = 10.00m, CreatedAt = DateTime.UtcNow
+                    UbcBkb = "32.973", CreatedAt = DateTime.UtcNow
                 },
             };
             context.Books.AddRange(books);
