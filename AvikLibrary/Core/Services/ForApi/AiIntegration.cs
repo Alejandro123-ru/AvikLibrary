@@ -10,7 +10,6 @@ namespace AvikLibrary.Core.Services.ForApi
 {
     public class AiIntegration : IAiIntegration
     {
-        private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
 
         private string _clientId;
@@ -20,9 +19,8 @@ namespace AvikLibrary.Core.Services.ForApi
         private string _token;
         
 
-        public AiIntegration(AppDbContext context, IConfiguration configuration)
+        public AiIntegration(IConfiguration configuration)
         {
-            _context = context;
             _configuration = configuration;
             _token = "";
             _clientId = _configuration["GigaChat:ClientId"] ?? "";
