@@ -44,6 +44,7 @@ const API_ENDPOINTS = {
     // ---------- Учётные записи ----------
     usersList: '/api/users',
     usersDetail: (id) => `/api/users/${id}`,
+    authLogout: '/api/auth/logout',
 
     // ---------- ИИ ----------
     aiAsk: '/api/ai/ask',
