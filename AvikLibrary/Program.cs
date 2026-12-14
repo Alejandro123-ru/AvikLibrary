@@ -28,6 +28,8 @@ builder.Services.AddControllers()
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHttpContextAccessor();
+
 
 // JWT аутентификация
 var jwtKey = builder.Configuration["Jwt:Key"];

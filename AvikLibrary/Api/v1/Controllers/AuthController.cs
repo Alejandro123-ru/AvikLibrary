@@ -1,4 +1,5 @@
-﻿using AvikLibrary.Api.v1.dto;
+﻿
+using AvikLibrary.Api.v1.dto.Auth;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,14 @@ namespace AvikLibrary.Api.v1.Controllers
         [Route("login")]
         public async Task<IActionResult> LoginAsync([FromBody] LoginRequest request)
             => Ok(await _authService.LoginAsync(request));
+
+        [HttpPost]
+        [Route("logout")]
+        public async Task<IActionResult> LogoutAsync([FromBody] LogoutRequest request)
+        {
+            await _authService.LogoutAsync(request);
+            return Ok();
+        }
 
         [HttpPost]
         [Route("refresh")]
