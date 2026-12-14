@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
-using AvikLibrary.Api.v1.dto;
+using AvikLibrary.Api.v1.dto.Auth;
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Middleware;
 using AvikLibrary.Core.Models;
@@ -16,17 +17,20 @@ namespace AvikLibrary.Core.Services.ForApi
         private readonly ITokenService _tokenService;
         private readonly IConfiguration _config;
         private readonly ILogger<AuthService> _logger;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
         private readonly int expireDays;
 
-        public AuthService(AppDbContext context, ITokenService tokenService, IConfiguration configuration, ILogger<AuthService> logger)
+        public AuthService(AppDbContext context, ITokenService tokenService, IConfiguration configuration, ILogger<AuthService> logger, IHttpContextAccessor httpContextAccessor)
         {
             _context = context;
             _tokenService = tokenService;
             _config = configuration;
-            _logger = logger;
+            _logger = logger; 
+            _httpContextAccessor = httpContextAccessor;
 
             if (!int.TryParse(_config["JWT:RefreshTokenExpireDays"], out expireDays)) expireDays = 7;
+           
         }
 
         public async Task<LoginResponse> LoginAsync(LoginRequest request)
@@ -55,6 +59,25 @@ namespace AvikLibrary.Core.Services.ForApi
                 AccessToken = accessToken,
                 RefreshToken = refreshToken
             };
+        }
+
+        public async Task LogoutAsync(LogoutRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request?.RefreshToken))
+                return;
+
+            var token = await _context.RefreshTokens
+                .FirstOrDefaultAsync(t => t.Token == request.RefreshToken);
+
+            // Токен не найден или уже отозван — не ошибка. Клиент всё равно "вышел".
+            if (token is null || token.IsRevoked)
+                return;
+
+            token.IsRevoked = true;
+            _context.RefreshTokens.Update(token);
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation("Refresh-токен пользователя {UserId} отозван при выходе", token.UserId);
         }
 
         public async Task<RefreshResponse> RefreshAsync(RefreshRequest request)
