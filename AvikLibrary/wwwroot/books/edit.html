@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Редактирование книги</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <h1 class="page-title">Редактирование книги</h1>
+
+        <div class="form-card">
+            <form id="bookForm">
+                <input type="hidden" id="bookId" name="bookId">
+                <div class="form-group">
+                    <label for="isbn">ISBN</label>
+                    <input type="text" id="isbn" name="isbn" class="input-permaviat" required>
+                </div>
+                <div class="form-group">
+                    <label for="title">Название</label>
+                    <input type="text" id="title" name="title" class="input-permaviat" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Описание</label>
+                    <textarea id="description" name="description" class="input-permaviat" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="authorId">Автор</label>
+                    <select id="authorId" name="authorId" class="input-permaviat" required>
+                        <option value="">Выберите автора</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="publisher">Издательство</label>
+                    <input type="text" id="publisher" name="publisher" class="input-permaviat" required>
+                </div>
+                <div class="form-group">
+                    <label for="publishYear">Год издания</label>
+                    <input type="number" id="publishYear" name="publishYear" class="input-permaviat" min="1450" max="2027" required>
+                </div>
+                <div class="form-group">
+                    <label for="ubcBkb">УДК / ББК</label>
+                    <input type="text" id="ubcBkb" name="ubcBkb" class="input-permaviat">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Сохранить</button>
+                    <a href="/books/index.html" class="btn-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireLibrarian()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const bookId = urlParams.get('id');
+
+            if (!bookId) {
+                document.querySelector('.container-permaviat').innerHTML =
+                    '<div class="alert alert-error">Книга не указана.</div>';
+                return;
+            }
+
+            document.getElementById('bookId').value = bookId;
+
+            const authorSelect = document.getElementById('authorId');
+            const form = document.getElementById('bookForm');
+
+            // Загружаем автодополнение авторов
+            try {
+                const booksRes = await api.getBooks({ page: 1, pageSize: 100 });
+                const authors = [...new Set(booksRes.items.map(b => b.authorName).filter(Boolean))];
+                authors.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.textContent = name;
+                    authorSelect.appendChild(opt);
+                });
+            } catch (err) {
+                console.error('Ошибка загрузки авторов:', err);
+            }
+
+            // Загружаем книгу
+            try {
+                const book = await api.getBook(bookId);
+                document.getElementById('isbn').value = book.isbn;
+                document.getElementById('title').value = book.title;
+                document.getElementById('description').value = book.description || '';
+                document.getElementById('authorId').value = book.authorName || '';
+                document.getElementById('publisher').value = book.publisher || '';
+                document.getElementById('publishYear').value = book.publishYear || '';
+                document.getElementById('ubcBkb').value = book.ubc || book.ubcBkb || '';
+            } catch (err) {
+                showError('Не удалось загрузить книгу.');
+            }
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = form.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                btn.textContent = 'Сохранение...';
+
+                try {
+                    const authorId = parseInt(authorSelect.value, 10) || 0;
+
+                    const data = {
+                        isbn: document.getElementById('isbn').value.trim(),
+                        title: document.getElementById('title').value.trim(),
+                        description: document.getElementById('description').value.trim(),
+                        authorId: authorId,
+                        publisher: document.getElementById('publisher').value.trim(),
+                        publishYear: parseInt(document.getElementById('publishYear').value, 10),
+                        ubcBkb: document.getElementById('ubcBkb').value.trim(),
+                    };
+
+                    await api.updateBook(bookId, data);
+                    showSuccess('Книга обновлена.');
+                    window.location.href = `/books/detail.html?id=${bookId}`;
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Сохранить';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -75,6 +75,10 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseHttpsRedirection();
 
+// Раздача статических файлов фронтенда (wwwroot)
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 

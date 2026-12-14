@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Оформление выдачи</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <h1 class="page-title">Оформление выдачи книги</h1>
+
+        <div class="form-card">
+            <form id="loanForm">
+                <div class="form-group">
+                    <label for="copyId">Экземпляр книги (инвентарный номер)</label>
+                    <select id="copyId" name="copyId" class="input-permaviat" required>
+                        <option value="">Выберите экземпляр</option>
+                    </select>
+                    <small style="color: #666;">Доступны только экземпляры со статусом "Доступна"</small>
+                </div>
+                <div class="form-group">
+                    <label for="readerId">Читатель</label>
+                    <select id="readerId" name="readerId" class="input-permaviat" required>
+                        <option value="">Выберите читателя</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dueDate">Плановая дата возврата</label>
+                    <input type="date" id="dueDate" name="dueDate" class="input-permaviat" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Оформить выдачу</button>
+                    <a href="/loans/index.html" class="btn-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireLibrarian()) return;
+
+            const role = api.getRole();
+            document.body.setAttribute('data-role', role != null ? role : '-1');
+
+            const copySelect = document.getElementById('copyId');
+            const readerSelect = document.getElementById('readerId');
+            const dueDateInput = document.getElementById('dueDate');
+            const form = document.getElementById('loanForm');
+
+            // Установка даты по умолчания (через 14 дней)
+            const today = new Date();
+            const due = new Date(today);
+            due.setDate(due.getDate() + 14);
+            dueDateInput.value = due.toISOString().split('T')[0];
+
+            // Загружаем доступные экземпляры
+            try {
+                const copies = await api.getCopies();
+                const availableCopies = copies.filter(c => c.status === 'Available');
+                availableCopies.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = `Инв. №${c.inventoryNumber} — ${c.book?.title || 'Книга'}`;
+                    copySelect.appendChild(opt);
+                });
+            } catch (err) {
+                console.error('Ошибка загрузки экземпляров:', err);
+            }
+
+            // Загружаем читателей (только активных)
+            try {
+                const readers = await api.getReaders();
+                readers.filter(r => r.isActive).forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r.id;
+                    opt.textContent = `${r.fullName} (билет ${r.ticketNumber})`;
+                    readerSelect.appendChild(opt);
+                });
+            } catch (err) {
+                console.error('Ошибка загрузки читателей:', err);
+            }
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = form.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                btn.textContent = 'Оформление...';
+
+                try {
+                    const data = {
+                        copyId: parseInt(copySelect.value, 10),
+                        readerId: parseInt(readerSelect.value, 10),
+                        dueDate: dueDateInput.value,
+                    };
+
+                    await api.createLoan(data);
+                    showSuccess('Выдача успешно оформлена.');
+                    window.location.href = '/loans/index.html';
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Оформить выдачу';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
