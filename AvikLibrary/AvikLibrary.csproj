@@ -7,9 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Api\v1\Controllers\Новая папка\**" />
     <Compile Remove="Controllers\**" />
+    <Content Remove="Api\v1\Controllers\Новая папка\**" />
     <Content Remove="Controllers\**" />
+    <EmbeddedResource Remove="Api\v1\Controllers\Новая папка\**" />
     <EmbeddedResource Remove="Controllers\**" />
+    <None Remove="Api\v1\Controllers\Новая папка\**" />
     <None Remove="Controllers\**" />
   </ItemGroup>
 
