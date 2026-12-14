@@ -59,10 +59,28 @@ function requireLibrarian() {
     return true;
 }
 
-function logout() {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    window.location.href = '/auth/login.html';
+async function logout(btn) {
+    const refreshToken = localStorage.getItem('refresh_token');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Выход...';
+    }
+
+    try {
+        if (refreshToken) {
+            await api._request(API_ENDPOINTS.authLogout, {
+                method: 'POST',
+                body: JSON.stringify({ refreshToken }),
+            });
+        }
+    } catch (e) {
+        console.warn('Logout request failed:', e);
+    } finally {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/auth/login.html';
+    }
 }
 
 function showError(message) {
@@ -125,7 +143,7 @@ function initAuthUI() {
             btnLogoutEl.style.display = 'inline-block';
             btnLogoutEl.onclick = (e) => {
                 e.preventDefault();
-                logout();
+                logout(btnLogoutEl);
             };
         }
 
