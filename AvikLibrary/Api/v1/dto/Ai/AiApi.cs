@@ -61,15 +61,4 @@
         }
     }
 
-    public class AiApiGetToken
-    {
-        /// <summary>
-        /// Токен
-        /// </summary>
-        public string access_token { get; set; } = null!;
-        /// <summary>
-        /// Срок когда токен истекает
-        /// </summary>
-        public string expires_at { get; set; } = null!;
-    }
 }
