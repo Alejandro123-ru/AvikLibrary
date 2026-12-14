@@ -1,3 +1,4 @@
+using AvikLibrary.Api.v1.dto.Ai;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
