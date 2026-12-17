@@ -13,6 +13,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
+// Внешний API клиент
+builder.Services.AddHttpClient<IExternalLibraryClient, LibraryClient>();
+builder.Services.AddSingleton<ExternalDataContext>();
+builder.Services.AddHostedService<ExternalDataSyncService>();
+
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<ILoanService, LoanService>();
