@@ -14,7 +14,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
 // Внешний API клиент
-builder.Services.AddHttpClient<IExternalLibraryClient, LibraryClient>();
+builder.Services.AddHttpClient<ILibraryClient, LibraryClient>();
 builder.Services.AddSingleton<ExternalDataContext>();
 builder.Services.AddHostedService<ExternalDataSyncService>();
 

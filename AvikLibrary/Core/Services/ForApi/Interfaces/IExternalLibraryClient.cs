@@ -2,7 +2,7 @@ using AvikLibrary.Core.Models.External;
 
 namespace AvikLibrary.Core.Services.ForApi.Interfaces
 {
-    public interface IExternalLibraryClient
+    public interface ILibraryClient
     {
         Task<string> GetAdminTokenAsync(CancellationToken ct = default);
         Task<IEnumerable<ExternalSubjectDto>> GetSubjectsAsync(CancellationToken ct = default);

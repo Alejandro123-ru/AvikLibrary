@@ -1,16 +1,14 @@
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Models.External;
+using AvikLibrary.Core.Services.ForApi.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace AvikLibrary.Core.Services.ForApi
 {
     public class ExternalDataSyncService : BackgroundService
     {
-        private readonly IExternalLibraryClient _client;
+        private readonly ILibraryClient _client;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ExternalDataSyncService> _logger;
         private readonly ExternalDataContext _cache;
@@ -18,7 +16,7 @@ namespace AvikLibrary.Core.Services.ForApi
         private readonly Dictionary<string, int> _roleMappings;
 
         public ExternalDataSyncService(
-            IExternalLibraryClient client,
+            ILibraryClient client,
             IServiceScopeFactory scopeFactory,
             ILogger<ExternalDataSyncService> logger,
             ExternalDataContext cache,

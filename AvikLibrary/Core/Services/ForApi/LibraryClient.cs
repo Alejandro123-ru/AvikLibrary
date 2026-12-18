@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AvikLibrary.Core.Services.ForApi
 {
-    public class LibraryClient : IExternalLibraryClient
+    public class LibraryClient : ILibraryClient
     {
         private readonly HttpClient _httpClient;
         private readonly IConfiguration _config;

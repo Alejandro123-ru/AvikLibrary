@@ -67,6 +67,7 @@ async function logout(btn) {
         btn.textContent = 'Выход...';
     }
 
+
     try {
         if (refreshToken) {
             await api._request(API_ENDPOINTS.authLogout, {
