@@ -22,6 +22,7 @@ namespace AvikLibrary.Core.Services.ForApi
             _config = configuration;
             _logger = logger;
 
+            _adminToken = _config["ExternalApi:MasterToken"];
             var baseUrl = _config["ExternalApi:BaseUrl"];
             if (!string.IsNullOrWhiteSpace(baseUrl))
             {
@@ -128,7 +129,7 @@ namespace AvikLibrary.Core.Services.ForApi
 
         public async Task<IEnumerable<ExternalUserDto>> GetAdminUsersAsync(CancellationToken ct = default)
         {
-            var response = await SendAuthenticatedAsync(HttpMethod.Get, "/api/Admin/users", ct: ct);
+            var response = await SendAuthenticatedAsync(HttpMethod.Get, "/api/Users", ct: ct);
             response.EnsureSuccessStatusCode();
 
             var json = await response.Content.ReadAsStringAsync(ct);
