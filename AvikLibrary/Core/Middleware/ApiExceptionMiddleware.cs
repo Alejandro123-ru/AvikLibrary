@@ -23,7 +23,7 @@ namespace AvikLibrary.Core.Middleware
             }
             catch (ConfigurationException)
             {
-                await WriteErrorAsync(context, 500, "Внутренняя ошибка сервера", context.TraceIdentifier);
+                await WriteErrorAsync(context, 500, "Ошибка конфигурации сервера", context.TraceIdentifier);
             }
             catch (DbUpdateException ex)
             {
@@ -31,7 +31,7 @@ namespace AvikLibrary.Core.Middleware
             }
             catch (Exception ex)
             {
-                await WriteErrorAsync(context, 500, "Внутренняя ошибка сервера", context.TraceIdentifier);
+                await WriteErrorAsync(context, 500, $"Внутренняя ошибка сервера: {ex.Message}", context.TraceIdentifier);
             }
         }
 

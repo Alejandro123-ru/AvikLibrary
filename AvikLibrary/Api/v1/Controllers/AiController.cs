@@ -1,6 +1,9 @@
-using AvikLibrary.Api.v1.dto.Ai;
+using AvikLibrary.Core.Data;
+using AvikLibrary.Core.Services.ForApi;
+using AvikLibrary.Core.Services.ForApi.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace AvikLibrary.Api.v1.Controllers
 {
@@ -9,22 +12,37 @@ namespace AvikLibrary.Api.v1.Controllers
     [Authorize]
     public class AiController : ControllerBase
     {
+        private readonly IAiIntegration _ai;
+        private readonly AppDbContext _context;
+        private readonly ILogger<AuthService> _logger;
+
+
+        public AiController(IAiIntegration ai,AppDbContext context , ILogger<AuthService> logger)
+        {
+            _ai = ai;
+            _context = context;
+            _logger = logger;
+        }
+
+
         /// <summary>
         /// Заглушка для интеграции с ИИ.
         /// Реализуйте здесь вызов к вашей модели (OpenAI, YandexGPT и т.д.).
         /// </summary>
         [HttpPost("ask")]
-        public IActionResult Ask([FromBody] AiAskRequest request)
+        public async Task<IActionResult> Ask([FromBody] AiAskRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.Question))
-                return BadRequest(new { error = "Вопрос не указан" });
+            var existingBook = await _context.Books.Include(b => b.Author)
+                .FirstOrDefaultAsync(b => b.Id == request.BookId);
+            if(existingBook is null)          
+                return NotFound();
 
-            // TODO: Здесь должна быть логика вызова к ИИ-модели с контекстом книги.
-            // Пример ответа-заглушки:
-            var answer = $"Это заглушка ответа ИИ на вопрос \"{request.Question}\" о книге с ID {request.BookId}. " +
-                         "Реализуйте здесь подключение к вашей модели ИИ.";
+            string systemPrompt = 
+                $"Поищи информацию в интернете о книге {existingBook.Title} " +
+                $"автора {existingBook.Author.FullName} и кратко (максимум несколько предложений) ответь на вопрос:\n";
 
-            return Ok(new { answer });
+            var answer = await _ai.AskGigaChat(systemPrompt + request.Question); //Вопрос нейронке этот системный промпт + пользовательсикй запрос
+            return Ok(new AiAskResponse { Answer = answer.choices[0].message.content });
         }
     }
 

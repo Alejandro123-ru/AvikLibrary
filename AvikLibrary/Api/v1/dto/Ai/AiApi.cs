@@ -34,7 +34,7 @@
         {
             public string finish_reason { get; set; } = null!;
             public int index { get; set; }
-            public AiApiRequest.Message message { get; set; } = null!;
+            public AiApiRequest.Message message { get; set; } = null!; //Ответ модели
         }
     }
 
