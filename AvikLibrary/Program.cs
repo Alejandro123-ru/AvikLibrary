@@ -13,10 +13,14 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-// Внешний API клиент
-builder.Services.AddHttpClient<IExternalLibraryClient, LibraryClient>();
-builder.Services.AddSingleton<ExternalDataContext>();
-builder.Services.AddHostedService<ExternalDataSyncService>();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHttpClient<ILibraryClient, LibraryClient>();
+    builder.Services.AddSingleton<ExternalDataContext>();
+    builder.Services.AddHostedService<ExternalDataSyncService>();
+}
+
+
 
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IBookService, BookService>();
@@ -24,6 +28,7 @@ builder.Services.AddScoped<ILoanService, LoanService>();
 builder.Services.AddScoped<IBookCopyService, BookCopyService>();
 builder.Services.AddScoped<IReaderService, ReaderService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAiIntegration, AiIntegration>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

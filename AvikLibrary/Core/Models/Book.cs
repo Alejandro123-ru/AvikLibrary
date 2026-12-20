@@ -12,6 +12,6 @@
         public string UbcBkb { get; set; } //группа книги
         public DateTime CreatedAt { get; set; }
 
-        public Author Author { get; set; }
+        public virtual Author Author { get; set; }
     }
 }

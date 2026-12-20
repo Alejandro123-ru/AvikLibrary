@@ -1,4 +1,5 @@
-﻿using AvikLibrary.Core.Services.ForApi;
+﻿using AvikLibrary.Core.Models.External;
+using AvikLibrary.Core.Services.ForApi;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,10 +11,10 @@ namespace AvikLibrary.Api.v1.Controllers
     [Authorize]
     public class ExternalController : ControllerBase
     {
-        private readonly IExternalLibraryClient _client;
+        private readonly ILibraryClient _client;
         private readonly ExternalDataContext _cache;
 
-        public ExternalController(IExternalLibraryClient client, ExternalDataContext cache)
+        public ExternalController(ILibraryClient client, ExternalDataContext cache)
         {
             _client = client;
             _cache = cache;

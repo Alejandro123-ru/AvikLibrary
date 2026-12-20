@@ -8,12 +8,16 @@
 
   <ItemGroup>
     <Compile Remove="Api\v1\Controllers\Новая папка\**" />
+    <Compile Remove="Common\**" />
     <Compile Remove="Controllers\**" />
     <Content Remove="Api\v1\Controllers\Новая папка\**" />
+    <Content Remove="Common\**" />
     <Content Remove="Controllers\**" />
     <EmbeddedResource Remove="Api\v1\Controllers\Новая папка\**" />
+    <EmbeddedResource Remove="Common\**" />
     <EmbeddedResource Remove="Controllers\**" />
     <None Remove="Api\v1\Controllers\Новая папка\**" />
+    <None Remove="Common\**" />
     <None Remove="Controllers\**" />
   </ItemGroup>
 
@@ -27,14 +31,10 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.3" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Api\v1\Controllers\Новая папка\" />
-    <Folder Include="Common\" />
   </ItemGroup>
 
 </Project>

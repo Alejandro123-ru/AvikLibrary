@@ -1,16 +1,14 @@
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Models.External;
+using AvikLibrary.Core.Services.ForApi.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace AvikLibrary.Core.Services.ForApi
 {
     public class ExternalDataSyncService : BackgroundService
     {
-        private readonly IExternalLibraryClient _client;
+        private readonly ILibraryClient _client;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ExternalDataSyncService> _logger;
         private readonly ExternalDataContext _cache;
@@ -18,7 +16,7 @@ namespace AvikLibrary.Core.Services.ForApi
         private readonly Dictionary<string, int> _roleMappings;
 
         public ExternalDataSyncService(
-            IExternalLibraryClient client,
+            ILibraryClient client,
             IServiceScopeFactory scopeFactory,
             ILogger<ExternalDataSyncService> logger,
             ExternalDataContext cache,
@@ -249,7 +247,7 @@ namespace AvikLibrary.Core.Services.ForApi
                 {
                     // Читатель по email, если студент
                     int? readerId = null;
-                    if (user.IsStudent == true && !string.IsNullOrWhiteSpace(user.Email))
+                    if (MapRole(user.Role) == UserRole.Student && !string.IsNullOrWhiteSpace(user.Email))
                     {
                         var reader = await db.Readers
                             .FirstOrDefaultAsync(r => r.Email == user.Email || r.TicketNumber == user.Email, ct);
@@ -259,11 +257,12 @@ namespace AvikLibrary.Core.Services.ForApi
                     db.Users.Add(new User
                     {
                         Login = user.Email,
-                        PasswordHash = "", // Admin endpoint не возвращает хеш — пароль нужно сбросить через UI
+                        PasswordHash = user.PasswordHash, // Admin endpoint не возвращает хеш — пароль нужно сбросить через UI
                         FirstName = ParseFirstName(user.FullName),
                         LastName = ParseLastName(user.FullName),
                         Role = role,
-                        ReaderId = readerId
+                        ReaderId = readerId,
+
                     });
                 }
             }
@@ -296,5 +295,7 @@ namespace AvikLibrary.Core.Services.ForApi
             var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
             return parts.Length > 1 ? parts[1] : string.Empty;
         }
+
+        //Написать ParseMiddleName
     }
 }
