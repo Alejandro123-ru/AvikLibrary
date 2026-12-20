@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Личный кабинет</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav">
+                <a href="/index.html">Главная</a>
+                <a href="/books/index.html">Каталог книг</a>
+                <a href="/loans/index.html">Мои выдачи</a>
+                <a href="/readers/index.html">Читатели</a>
+                <a href="/users/index.html">Учётные записи</a>
+                <a href="/profile.html" class="active">Личный кабинет</a>
+                <span class="user-info" style="display: none;"></span>
+                <a href="#" class="btn-logout">Выйти</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <div class="profile-header">
+            <h1 class="page-title">Личный кабинет</h1>
+            <p class="profile-subtitle" id="profileSubtitle">Ваша учётная запись и книги библиотеки</p>
+        </div>
+
+        <div class="profile-grid">
+            <!-- Левая карточка: Информация о пользователе -->
+            <div class="profile-card">
+                <h3 class="profile-card-title">Мои данные</h3>
+                <hr class="profile-divider">
+
+                <div class="profile-field-group">
+                    <label class="profile-field-label">ФИО</label>
+                    <span class="profile-field-value" id="profileFullName">Загрузка...</span>
+                </div>
+
+                <div class="profile-field-group">
+                    <label class="profile-field-label">Группа</label>
+                    <span class="profile-field-value" id="profileGroup">—</span>
+                </div>
+
+                <div class="profile-field-group role-librarian-only">
+                    <label class="profile-field-label">Роль</label>
+                    <span class="profile-field-value" id="profileRole">Библиотекарь</span>
+                </div>
+
+                <div class="profile-field-group">
+                    <label class="profile-field-label">Email</label>
+                    <span class="profile-field-value" id="profileEmail">—</span>
+                </div>
+
+                <div class="profile-field-group">
+                    <label class="profile-field-label">Билет читателя</label>
+                    <span class="profile-field-value" id="profileTicket">—</span>
+                </div>
+            </div>
+
+            <!-- Правая колонка: Сведения кабинета -->
+            <div class="profile-right">
+                <!-- Статистика -->
+                <div class="profile-stats">
+                    <div class="profile-stats-header">
+                        <span class="profile-stats-title">Статистика</span>
+                        <span class="profile-stats-date" id="profileStatsDate">Данные на 15 мая 2025</span>
+                    </div>
+                    <div class="profile-stats-grid" id="profileStatsGrid">
+                        <!-- Карточки статистики вставляются JS -->
+                    </div>
+                </div>
+
+                <!-- Текущие аренды (только для студента и преподавателя) -->
+                <div class="profile-rentals" id="profileRentals">
+                    <div class="profile-rentals-header">
+                        <div class="profile-rentals-title-wrapper">
+                            <h3 class="profile-rentals-title">Текущие аренды</h3>
+                            <p class="profile-rentals-subtitle">Книги, которые сейчас у вас</p>
+                        </div>
+                        <div class="profile-search-box">
+                            <span class="profile-search-icon">⌕</span>
+                            <input type="text" id="profileRentalsSearch" class="profile-search-input" placeholder="Поиск по названию">
+                        </div>
+                    </div>
+
+                    <div class="profile-rentals-table-wrap">
+                        <div class="profile-table-head">
+                            <span class="profile-table-col profile-table-col-book">КНИГА</span>
+                            <span class="profile-table-col profile-table-col-taken">ВЗЯТА</span>
+                            <span class="profile-table-col profile-table-col-due">ВЕРНУТЬ ДО</span>
+                            <span class="profile-table-col profile-table-col-status">СТАТУС</span>
+                        </div>
+                        <hr class="profile-table-divider">
+                        <div class="profile-table-body" id="profileRentalsTableBody">
+                            <!-- Строки вставляются JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script src="/js/pages/profile.js"></script>
+</body>
+</html>
