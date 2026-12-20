@@ -485,6 +485,363 @@ body[data-role="0"] .role-librarian-only {
     color: #666;
 }
 
+/* ---------- Личный кабинет ---------- */
+.profile-header {
+    margin: 30px 0 30px 0;
+}
+
+.profile-subtitle {
+    font-size: 14px;
+    color: #697A70;
+    margin: 0;
+    margin-top: 8px;
+}
+
+.profile-grid {
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+}
+
+/* Карточка пользователя */
+.profile-card {
+    width: 248px;
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 12px;
+    padding: 22px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.profile-card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #20342B;
+    margin: 0 0 0 0;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+}
+
+.profile-divider {
+    width: 100%;
+    height: 1px;
+    background: #E5EBE5;
+    border: none;
+    margin: 20px 0;
+}
+
+.profile-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 20px;
+}
+
+.profile-field-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #697A70;
+    margin: 0;
+}
+
+.profile-field-value {
+    font-size: 14px;
+    font-weight: 500;
+    color: #20342B;
+    margin: 0;
+}
+
+/* Правая колонка */
+.profile-right {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Статистика */
+.profile-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.profile-stats-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.profile-stats-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #20342B;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.profile-stats-date {
+    font-size: 12px;
+    font-weight: 400;
+    color: #697A70;
+    margin: 0;
+}
+
+.profile-stats-grid {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.profile-stat-item {
+    flex: 1;
+    min-width: 220px;
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 12px;
+    padding: 18px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.profile-stat-number {
+    font-size: 24px;
+    font-weight: 800;
+    color: #285345;
+    margin: 0;
+}
+
+.profile-stat-label {
+    font-size: 12px;
+    font-weight: 400;
+    color: #697A70;
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Текущие аренды */
+.profile-rentals {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.profile-rentals-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0;
+    gap: 16px;
+}
+
+.profile-rentals-title-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.profile-rentals-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #20342B;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.profile-rentals-subtitle {
+    font-size: 12px;
+    font-weight: 400;
+    color: #697A70;
+    margin: 0;
+}
+
+.profile-search-box {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    gap: 8px;
+    width: 210px;
+    height: 41px;
+    border: 1px solid #DCE5DD;
+    border-radius: 8px;
+    background: #FFFFFF;
+}
+
+.profile-search-icon {
+    font-size: 16px;
+    color: #697A70;
+    flex-shrink: 0;
+}
+
+.profile-search-input {
+    border: none;
+    outline: none;
+    font-size: 12px;
+    color: #8C9990;
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-search-input::placeholder {
+    color: #8C9990;
+    opacity: 1;
+}
+
+/* Таблица аренды */
+.profile-rentals-table-wrap {
+    margin-top: 20px;
+    width: 100%;
+}
+
+.profile-table-head {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    gap: 16px;
+    width: 100%;
+}
+
+.profile-table-col {
+    font-size: 10px;
+    font-weight: 800;
+    color: #697A70;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.profile-table-col-book { flex: 1; }
+.profile-table-col-taken { flex: 0 0 120px; }
+.profile-table-col-due { flex: 0 0 135px; }
+.profile-table-col-status { flex: 0 0 165px; text-align: right; }
+
+.profile-table-divider {
+    width: 100%;
+    height: 1px;
+    background: #E5EBE5;
+    border: none;
+    margin: 0;
+}
+
+.profile-table-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.profile-rental-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 0;
+    gap: 16px;
+    width: 100%;
+    border-bottom: 1px solid #E5EBE5;
+}
+
+.profile-rental-row:last-child {
+    border-bottom: none;
+}
+
+.profile-rental-book-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.profile-rental-book-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #20342B;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-rental-book-author {
+    font-size: 12px;
+    font-weight: 400;
+    color: #697A70;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-rental-taken,
+.profile-rental-due {
+    font-size: 13px;
+    font-weight: 400;
+    color: #20342B;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.profile-rental-taken { flex: 0 0 120px; }
+.profile-rental-due { flex: 0 0 135px; }
+
+.profile-rental-status {
+    flex: 0 0 165px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.profile-status-chip {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.profile-status-chip-active {
+    background: #FFF4D6;
+    color: #8A650C;
+}
+
+.profile-status-chip-overdue {
+    background: #FCECE9;
+    color: #AD4138;
+}
+
+/* Адаптивность для профиля */
+@media (max-width: 1080px) {
+    .profile-grid {
+        flex-direction: column;
+    }
+
+    .profile-card {
+        width: 100%;
+    }
+
+    .profile-stats-grid {
+        flex-direction: column;
+    }
+
+    .profile-stat-item {
+        min-width: auto;
+        width: 100%;
+    }
+
+    .profile-table-head,
+    .profile-rental-row {
+        gap: 8px;
+    }
+
+    .profile-table-col-book { flex: 1; min-width: 200px; }
+    .profile-table-col-taken { flex: 0 0 100px; }
+    .profile-table-col-due { flex: 0 0 110px; }
+    .profile-table-col-status { flex: 0 0 130px; }
+}
+
 /* ---------- Детальная страница книги ---------- */
 .book-detail-grid {
     display: flex;
