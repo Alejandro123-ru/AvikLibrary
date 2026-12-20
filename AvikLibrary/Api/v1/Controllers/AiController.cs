@@ -24,11 +24,6 @@ namespace AvikLibrary.Api.v1.Controllers
             _logger = logger;
         }
 
-
-        /// <summary>
-        /// Заглушка для интеграции с ИИ.
-        /// Реализуйте здесь вызов к вашей модели (OpenAI, YandexGPT и т.д.).
-        /// </summary>
         [HttpPost("ask")]
         public async Task<IActionResult> Ask([FromBody] AiAskRequest request)
         {
