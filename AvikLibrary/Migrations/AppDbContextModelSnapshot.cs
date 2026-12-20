@@ -132,6 +132,76 @@ namespace AvikLibrary.Migrations
                     b.ToTable("BookDisciplines");
                 });
 
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookReplenishmentRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsReviewed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsReviewed");
+
+                    b.HasIndex("TeacherId");
+
+                    b.ToTable("BookReplenishmentRequests");
+                });
+
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookReservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CopyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsPickedUp")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("ReaderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReservedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CopyId");
+
+                    b.HasIndex("IsPickedUp");
+
+                    b.HasIndex("ReaderId");
+
+                    b.ToTable("BookReservations");
+                });
+
             modelBuilder.Entity("AvikLibrary.Core.Models.Discipline", b =>
                 {
                     b.Property<int>("Id")
@@ -239,6 +309,9 @@ namespace AvikLibrary.Migrations
 
                     b.Property<DateTime>("RegisteredAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<int>("ReservationCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("TicketNumber")
                         .IsRequired()
@@ -367,6 +440,36 @@ namespace AvikLibrary.Migrations
                     b.Navigation("Book");
 
                     b.Navigation("Discipline");
+                });
+
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookReplenishmentRequest", b =>
+                {
+                    b.HasOne("AvikLibrary.Core.Models.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("AvikLibrary.Core.Models.BookReservation", b =>
+                {
+                    b.HasOne("AvikLibrary.Core.Models.BookCopy", "Copy")
+                        .WithMany()
+                        .HasForeignKey("CopyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AvikLibrary.Core.Models.Reader", "Reader")
+                        .WithMany()
+                        .HasForeignKey("ReaderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Copy");
+
+                    b.Navigation("Reader");
                 });
 
             modelBuilder.Entity("AvikLibrary.Core.Models.Loan", b =>

@@ -2,10 +2,11 @@ namespace AvikLibrary.Core.Models
 {
     public enum BookCopyStatus
     {
-        Available = 1,
-        Loaned = 2,
-        Lost = 3,
-        WrittenOff = 4
+        Available = 1,   // В хранилище (доступна)
+        Reserved = 2,    // Забронирована (временное резервирование)
+        Loaned = 3,      // Выдана
+        Lost = 4,
+        WrittenOff = 5
     }
 
     public enum UserRole

@@ -247,7 +247,7 @@ namespace AvikLibrary.Core.Services.ForApi
                 {
                     // Читатель по email, если студент
                     int? readerId = null;
-                    if (MapRole(user.Role) == UserRole.Student && !string.IsNullOrWhiteSpace(user.Email))
+                    if (role == UserRole.Student && !string.IsNullOrWhiteSpace(user.Email))
                     {
                         var reader = await db.Readers
                             .FirstOrDefaultAsync(r => r.Email == user.Email || r.TicketNumber == user.Email, ct);
@@ -257,12 +257,11 @@ namespace AvikLibrary.Core.Services.ForApi
                     db.Users.Add(new User
                     {
                         Login = user.Email,
-                        PasswordHash = user.PasswordHash, // Admin endpoint не возвращает хеш — пароль нужно сбросить через UI
+                        PasswordHash = user.PasswordHash,
                         FirstName = ParseFirstName(user.FullName),
                         LastName = ParseLastName(user.FullName),
                         Role = role,
-                        ReaderId = readerId,
-
+                        ReaderId = readerId
                     });
                 }
             }
@@ -295,7 +294,5 @@ namespace AvikLibrary.Core.Services.ForApi
             var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
             return parts.Length > 1 ? parts[1] : string.Empty;
         }
-
-        //Написать ParseMiddleName
     }
 }

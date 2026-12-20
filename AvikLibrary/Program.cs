@@ -1,11 +1,11 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Middleware;
 using AvikLibrary.Core.Services.ForApi;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,8 +19,6 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<ExternalDataContext>();
     builder.Services.AddHostedService<ExternalDataSyncService>();
 }
-
-
 
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IBookService, BookService>();
@@ -39,7 +37,6 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHttpContextAccessor();
-
 
 // JWT аутентификация
 var jwtKey = builder.Configuration["Jwt:Key"];

@@ -36,47 +36,7 @@ namespace AvikLibrary.Core.Services.ForApi
             return await query
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(l => new GetLoanResponse
-                {
-                    Id = l.Id,
-                    CopyId = l.CopyId,
-                    ReaderId = l.ReaderId,
-                    LoanDate = l.LoanDate,
-                    DueDate = l.DueDate,
-                    ReturnDate = l.ReturnDate,
-                    LibrarianId = l.LibrarianId,
-                    FineAmount = CalculateFine(l),
-                    Copy = l.Copy != null ? new GetBookCopyResponse
-                    {
-                        Id = l.Copy.Id,
-                        BookId = l.Copy.BookId,
-                        InventoryNumber = l.Copy.InventoryNumber,
-                        Status = l.Copy.Status,
-                        CreatedAt = l.Copy.CreatedAt,
-                        Book = l.Copy.Book != null ? new GetBookResponse
-                        {
-                            Isbn = l.Copy.Book.Isbn,
-                            Title = l.Copy.Book.Title,
-                            Description = l.Copy.Book.Description,
-                            AuthorName = l.Copy.Book.Author == null ? "" : l.Copy.Book.Author.FullName,
-                            Publisher = l.Copy.Book.Publisher,
-                            PublishYear = l.Copy.Book.PublishYear,
-                            Ubc = l.Copy.Book.UbcBkb ?? ""
-                        } : null
-                    } : null,
-                    Reader = l.Reader != null ? new GetReaderResponse
-                    {
-                        Id = l.Reader.Id,
-                        TicketNumber = l.Reader.TicketNumber,
-                        FullName = l.Reader.FullName,
-                        Category = l.Reader.Category,
-                        GroupId = l.Reader.GroupId,
-                        Phone = l.Reader.Phone,
-                        Email = l.Reader.Email,
-                        RegisteredAt = l.Reader.RegisteredAt,
-                        IsActive = l.Reader.IsActive
-                    } : null
-                })
+                .Select(l => MapToResponse(l))
                 .ToListAsync();
         }
 
@@ -88,47 +48,7 @@ namespace AvikLibrary.Core.Services.ForApi
                 .FirstOrDefaultAsync(l => l.Id == id);
             if (l == null) return null;
 
-            return new GetLoanResponse
-            {
-                Id = l.Id,
-                CopyId = l.CopyId,
-                ReaderId = l.ReaderId,
-                LoanDate = l.LoanDate,
-                DueDate = l.DueDate,
-                ReturnDate = l.ReturnDate,
-                LibrarianId = l.LibrarianId,
-                FineAmount = CalculateFine(l),
-                Copy = l.Copy != null ? new GetBookCopyResponse
-                {
-                    Id = l.Copy.Id,
-                    BookId = l.Copy.BookId,
-                    InventoryNumber = l.Copy.InventoryNumber,
-                    Status = l.Copy.Status,
-                    CreatedAt = l.Copy.CreatedAt,
-                    Book = l.Copy.Book != null ? new GetBookResponse
-                    {
-                        Isbn = l.Copy.Book.Isbn,
-                        Title = l.Copy.Book.Title,
-                        Description = l.Copy.Book.Description,
-                        AuthorName = l.Copy.Book.Author == null ? "" : l.Copy.Book.Author.FullName,
-                        Publisher = l.Copy.Book.Publisher,
-                        PublishYear = l.Copy.Book.PublishYear,
-                        Ubc = l.Copy.Book.UbcBkb ?? ""
-                    } : null
-                } : null,
-                Reader = l.Reader != null ? new GetReaderResponse
-                {
-                    Id = l.Reader.Id,
-                    TicketNumber = l.Reader.TicketNumber,
-                    FullName = l.Reader.FullName,
-                    Category = l.Reader.Category,
-                    GroupId = l.Reader.GroupId,
-                    Phone = l.Reader.Phone,
-                    Email = l.Reader.Email,
-                    RegisteredAt = l.Reader.RegisteredAt,
-                    IsActive = l.Reader.IsActive
-                } : null
-            };
+            return MapToResponse(l);
         }
 
         public async Task CreateLoan(CreateLoan dto)
@@ -209,8 +129,56 @@ namespace AvikLibrary.Core.Services.ForApi
             if (overdueDays <= 0)
                 return 0;
 
-            var finePerDay = 10.00m; // хардкод штрафа за день просрочки (одинаковый для всех книг)
+            const decimal finePerDay = 10.00m; // хардкод штрафа за день просрочки (одинаковый для всех книг)
             return finePerDay * overdueDays;
         }
+
+        private static GetLoanResponse MapToResponse(AvikLibrary.Core.Models.Loan l) => new()
+        {
+            Id = l.Id,
+            CopyId = l.CopyId,
+            ReaderId = l.ReaderId,
+            LoanDate = l.LoanDate,
+            DueDate = l.DueDate,
+            ReturnDate = l.ReturnDate,
+            LibrarianId = l.LibrarianId,
+            FineAmount = CalculateFine(l),
+            Copy = l.Copy != null ? MapBookCopyToResponse(l.Copy) : null,
+            Reader = l.Reader != null ? MapReaderToResponse(l.Reader) : null
+        };
+
+        private static GetBookCopyResponse MapBookCopyToResponse(BookCopy c) => new()
+        {
+            Id = c.Id,
+            BookId = c.BookId,
+            InventoryNumber = c.InventoryNumber,
+            Status = c.Status,
+            CreatedAt = c.CreatedAt,
+            Book = c.Book != null ? MapBookToResponse(c.Book) : null
+        };
+
+        private static GetBookResponse MapBookToResponse(Book b) => new()
+        {
+            Isbn = b.Isbn,
+            Title = b.Title,
+            Description = b.Description,
+            AuthorName = b.Author?.FullName ?? "",
+            Publisher = b.Publisher,
+            PublishYear = b.PublishYear,
+            Ubc = b.UbcBkb ?? ""
+        };
+
+        private static GetReaderResponse MapReaderToResponse(Reader r) => new()
+        {
+            Id = r.Id,
+            TicketNumber = r.TicketNumber,
+            FullName = r.FullName,
+            Category = r.Category,
+            GroupId = r.GroupId,
+            Phone = r.Phone,
+            Email = r.Email,
+            RegisteredAt = r.RegisteredAt,
+            IsActive = r.IsActive
+        };
     }
 }

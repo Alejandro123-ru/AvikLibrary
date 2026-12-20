@@ -15,6 +15,8 @@ namespace AvikLibrary.Core.Data
         public DbSet<Discipline> Disciplines { get; set; }
         public DbSet<BookDiscipline> BookDisciplines { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<BookReservation> BookReservations { get; set; }
+        public DbSet<BookReplenishmentRequest> BookReplenishmentRequests { get; set; }
 
         public AppDbContext(DbContextOptions options) : base(options)
         {
@@ -37,6 +39,30 @@ namespace AvikLibrary.Core.Data
             modelBuilder.Entity<Reader>().HasIndex(r => r.TicketNumber).IsUnique();
             modelBuilder.Entity<User>().HasIndex(u => u.Login).IsUnique();
             modelBuilder.Entity<BookCopy>().HasIndex(c => c.InventoryNumber).IsUnique();
+
+            // Внешние ключи для BookReservation
+            modelBuilder.Entity<BookReservation>()
+                .HasOne(r => r.Copy)
+                .WithMany()
+                .HasForeignKey(r => r.CopyId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<BookReservation>()
+                .HasOne(r => r.Reader)
+                .WithMany()
+                .HasForeignKey(r => r.ReaderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<BookReservation>().HasIndex(r => r.CopyId);
+            modelBuilder.Entity<BookReservation>().HasIndex(r => r.ReaderId);
+            modelBuilder.Entity<BookReservation>().HasIndex(r => r.IsPickedUp);
+
+            // Внешние ключи для BookReplenishmentRequest
+            modelBuilder.Entity<BookReplenishmentRequest>()
+                .HasOne(r => r.Teacher)
+                .WithMany()
+                .HasForeignKey(r => r.TeacherId)
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<BookReplenishmentRequest>().HasIndex(r => r.TeacherId);
+            modelBuilder.Entity<BookReplenishmentRequest>().HasIndex(r => r.IsReviewed);
         }
     }
 }

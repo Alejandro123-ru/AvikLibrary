@@ -15,7 +15,7 @@ namespace AvikLibrary.Core.Services.ForApi
         private string _clientId;
         private string _authUrl;
         private string _chatUrl;
-        private string _ApiKey;
+        private string _apiKey;
 
         private string _token;
         
@@ -28,7 +28,7 @@ namespace AvikLibrary.Core.Services.ForApi
             _clientId = _configuration["GigaChat:ClientId"] ?? "";
             _chatUrl = _configuration["GigaChat:ChatUrl"] ?? "";
             _authUrl = _configuration["GigaChat:AuthUrl"] ?? "";
-            _ApiKey = _configuration["GigaChat:ApiKey"] ?? "";
+            _apiKey = _configuration["GigaChat:ApiKey"] ?? "";
         }
 
         public async Task<AiApiResponse> AskGigaChat(string request)
@@ -36,47 +36,47 @@ namespace AvikLibrary.Core.Services.ForApi
             if (string.IsNullOrEmpty(_token)) await GetToken();
             AiApiResponse responseMessage = null;
 
-            using (HttpClientHandler Handler = new HttpClientHandler())
+            using (HttpClientHandler handler = new HttpClientHandler())
             {
                 // Отключаем проверку SSL-сертификатов
-                Handler.ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true;
-                using (HttpClient Client = new HttpClient(Handler))
+                handler.ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true;
+                using (HttpClient client = new HttpClient(handler))
                 {
-                    HttpRequestMessage httpRequest = new HttpRequestMessage(HttpMethod.Post, _chatUrl);
+                    var httpRequest = new HttpRequestMessage(HttpMethod.Post, _chatUrl);
 
                     // Добавляем заголовки запроса
-                    httpRequest.Headers.Add("Accept", "application/json"); 
+                    httpRequest.Headers.Add("Accept", "application/json");
                     httpRequest.Headers.Add("Authorization", $"Bearer {_token}");
 
-                    AiApiRequest DataRequest = new()
+                    var dataRequest = new AiApiRequest
                     {
                         model = "GigaChat",
-                        stream = false, 
-                        repetition_penalty = 1, 
-                        messages = new List<Message>() 
+                        stream = false,
+                        repetition_penalty = 1,
+                        messages = new List<Message>
                         {
-                            new() 
+                            new()
                             {
-                                role = "user", 
-                                content = request 
+                                role = "user",
+                                content = request
                             }
                         }
                     };
 
-                    string JsonContent = JsonConvert.SerializeObject(DataRequest);
-                    httpRequest.Content = new StringContent(JsonContent, Encoding.UTF8, "application/json");
-                    HttpResponseMessage Response = await Client.SendAsync(httpRequest);
-                    if (!Response.IsSuccessStatusCode) throw new ApiException($"Запрос к Api GigaChat не был выполнен, GigaChat вернул {Response.StatusCode}", 500);
-                    string ResponseContent = await Response.Content.ReadAsStringAsync();
-                    responseMessage = JsonConvert.DeserializeObject<AiApiResponse>(ResponseContent)!;
+                    var jsonContent = JsonConvert.SerializeObject(dataRequest);
+                    httpRequest.Content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+                    var response = await client.SendAsync(httpRequest);
+                    if (!response.IsSuccessStatusCode) throw new ApiException($"Запрос к Api GigaChat не был выполнен, GigaChat вернул {response.StatusCode}", 500);
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    responseMessage = JsonConvert.DeserializeObject<AiApiResponse>(responseContent)!;
                 }
             }
             return responseMessage;
         }
 
-        private protected async Task GetToken()
+        private async Task GetToken()
         {
-            ResponseToken token = null;
+            ResponseToken? token = null;
 
             using (HttpClientHandler handler = new())
             {
@@ -88,7 +88,7 @@ namespace AvikLibrary.Core.Services.ForApi
 
                     request.Headers.Add("Accept", "application/json");
                     request.Headers.Add("RqUID", _clientId);
-                    request.Headers.Add("Authorization", $"Bearer {_ApiKey}");
+                    request.Headers.Add("Authorization", $"Bearer {_apiKey}");
 
                     var body = new FormUrlEncodedContent(
                         new List<KeyValuePair<string, string>> 

@@ -26,7 +26,7 @@ namespace AvikLibrary.Core.Services.ForApi
             _context = context;
             _tokenService = tokenService;
             _config = configuration;
-            _logger = logger; 
+            _logger = logger;
             _httpContextAccessor = httpContextAccessor;
 
             if (!int.TryParse(_config["JWT:RefreshTokenExpireDays"], out expireDays)) expireDays = 7;

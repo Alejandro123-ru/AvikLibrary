@@ -1,7 +1,9 @@
 using AvikLibrary.Api.v1.dto.Reader;
 using AvikLibrary.Core.Data;
+using AvikLibrary.Core.Middleware;
+using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace AvikLibrary.Core.Services.ForApi
 {
@@ -18,19 +20,7 @@ namespace AvikLibrary.Core.Services.ForApi
         {
             return await _db.Readers
                 .Include(r => r.Group)
-                .Select(r => new GetReaderResponse
-                {
-                    Id = r.Id,
-                    TicketNumber = r.TicketNumber,
-                    FullName = r.FullName,
-                    Category = r.Category,
-                    GroupId = r.GroupId,
-                    GroupName = r.Group != null ? r.Group.Name : null,
-                    Phone = r.Phone,
-                    Email = r.Email,
-                    RegisteredAt = r.RegisteredAt,
-                    IsActive = r.IsActive
-                })
+                .Select(r => MapToResponse(r))
                 .ToListAsync();
         }
 
@@ -38,28 +28,16 @@ namespace AvikLibrary.Core.Services.ForApi
         {
             var r = await _db.Readers.Include(r => r.Group).FirstOrDefaultAsync(r => r.Id == id);
             if (r == null) return null;
-            return new GetReaderResponse
-            {
-                Id = r.Id,
-                TicketNumber = r.TicketNumber,
-                FullName = r.FullName,
-                Category = r.Category,
-                GroupId = r.GroupId,
-                GroupName = r.Group != null ? r.Group.Name : null,
-                Phone = r.Phone,
-                Email = r.Email,
-                RegisteredAt = r.RegisteredAt,
-                IsActive = r.IsActive
-            };
-        }
+            return MapToResponse(r);
+        }
 
         public async Task CreateReader(CreateReader dto)
         {
             var exists = await _db.Readers.AnyAsync(r => r.TicketNumber == dto.TicketNumber);
             if (exists)
-                throw new AvikLibrary.Core.Middleware.ApiException("Читатель с таким билетом уже существует", 400);
+                throw new ApiException("Читатель с таким билетом уже существует", 400);
 
-            var reader = new AvikLibrary.Core.Models.Reader
+            var reader = new Reader
             {
                 TicketNumber = dto.TicketNumber,
                 FullName = dto.FullName,
@@ -78,7 +56,7 @@ namespace AvikLibrary.Core.Services.ForApi
         {
             var reader = await _db.Readers.FindAsync(id);
             if (reader == null)
-                throw new AvikLibrary.Core.Middleware.ApiException("Читатель не найден", 404);
+                throw new ApiException("Читатель не найден", 404);
 
             reader.FullName = dto.FullName;
             reader.Category = dto.Category;
@@ -93,10 +71,24 @@ namespace AvikLibrary.Core.Services.ForApi
         {
             var reader = await _db.Readers.FindAsync(id);
             if (reader == null)
-                throw new AvikLibrary.Core.Middleware.ApiException("Читатель не найден", 404);
+                throw new ApiException("Читатель не найден", 404);
 
             _db.Readers.Remove(reader);
             await _db.SaveChangesAsync();
         }
+
+        private static GetReaderResponse MapToResponse(Reader r) => new()
+        {
+            Id = r.Id,
+            TicketNumber = r.TicketNumber,
+            FullName = r.FullName,
+            Category = r.Category,
+            GroupId = r.GroupId,
+            GroupName = r.Group != null ? r.Group.Name : null,
+            Phone = r.Phone,
+            Email = r.Email,
+            RegisteredAt = r.RegisteredAt,
+            IsActive = r.IsActive
+        };
     }
 }

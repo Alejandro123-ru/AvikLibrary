@@ -11,6 +11,7 @@
         public string? Email { get; set; }
         public DateTime RegisteredAt { get; set; }
         public bool IsActive { get; set; }
+        public int ReservationCount { get; set; } // Количество активных броней (макс 4)
 
         public virtual Group Group { get; set; } = null!;
     }

@@ -1,12 +1,12 @@
-﻿using System.Security.Claims;
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
+using AvikLibrary.Core.Data;
+using AvikLibrary.Core.Middleware;
 using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
-using System.IdentityModel.Tokens.Jwt;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
-using AvikLibrary.Core.Middleware;
-using AvikLibrary.Core.Data;
+using Microsoft.IdentityModel.Tokens;
 
 namespace AvikLibrary.Core.Services.ForApi
 {
@@ -16,9 +16,9 @@ namespace AvikLibrary.Core.Services.ForApi
         private readonly AppDbContext _context;
         private readonly ILogger<TokenService> _logger;
 
-        private string Key;
-        private int AccessTokenExpireMinutes = 300;
-        private int RefreshTokenExpireDays = 7;
+        private string _key;
+        private int _accessTokenExpireMinutes = 300;
+        private int _refreshTokenExpireDays = 7;
 
         public TokenService(IConfiguration configuration, AppDbContext context, ILogger<TokenService> logger)
         {
@@ -34,9 +34,9 @@ namespace AvikLibrary.Core.Services.ForApi
                 throw ex;
             }
 
-            Key = key;
-            int.TryParse(_config["Jwt:AccessTokenExpireMinutes"], out AccessTokenExpireMinutes);
-            int.TryParse(_config["Jwt:RefreshTokenExpireDays"], out RefreshTokenExpireDays);
+            _key = key;
+            int.TryParse(_config["Jwt:AccessTokenExpireMinutes"], out _accessTokenExpireMinutes);
+            int.TryParse(_config["Jwt:RefreshTokenExpireDays"], out _refreshTokenExpireDays);
         }
 
         public async Task<(string AccessToken, string RefreshToken)> GenerateToken(int userId, UserRole role)
@@ -47,14 +47,14 @@ namespace AvikLibrary.Core.Services.ForApi
                 new Claim(ClaimTypes.Role, role.ToString())
             };
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Key));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_key));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var accessToken = new JwtSecurityToken(
                 issuer: _config["Jwt:Issuer"] ?? "",
                 audience: _config["Jwt:Audience"] ?? "",
                 claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(AccessTokenExpireMinutes),
+                expires: DateTime.UtcNow.AddMinutes(_accessTokenExpireMinutes),
                 signingCredentials: creds);
 
             var accessTokenString = new JwtSecurityTokenHandler().WriteToken(accessToken);
@@ -65,7 +65,7 @@ namespace AvikLibrary.Core.Services.ForApi
             {
                 Token = refreshTokenString,
                 UserId = userId,
-                ExpiryDate = DateTime.UtcNow.AddDays(RefreshTokenExpireDays),
+                ExpiryDate = DateTime.UtcNow.AddDays(_refreshTokenExpireDays),
                 IsRevoked = false,
                 CreatedAt = DateTime.UtcNow
             };
