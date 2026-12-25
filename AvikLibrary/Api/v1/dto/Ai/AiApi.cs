@@ -9,8 +9,8 @@
 
         public class Message
         {
-            public string role { get; set; }
-            public string content { get; set; }
+            public string role { get; set; } = null!;
+            public string content { get; set; } = null!;
         }
     }
 
@@ -20,7 +20,7 @@
         public int created { get; set; }
         public string model { get; set; } = null!;
         public string @object { get; set; } = null!;
-        public Usage usage { get; set; }
+        public Usage usage { get; set; } = null!;
 
         public class Usage
         {

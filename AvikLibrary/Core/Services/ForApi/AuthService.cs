@@ -1,11 +1,6 @@
-﻿using System;
-using System.Linq;
-using System.Security.Claims;
-using System.Threading.Tasks;
-using AvikLibrary.Api.v1.dto.Auth;
+﻿using AvikLibrary.Api.v1.dto.Auth;
 using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Middleware;
-using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,27 +10,20 @@ namespace AvikLibrary.Core.Services.ForApi
     {
         private readonly AppDbContext _context;
         private readonly ITokenService _tokenService;
-        private readonly IConfiguration _config;
         private readonly ILogger<AuthService> _logger;
-        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        private readonly int expireDays;
 
-        public AuthService(AppDbContext context, ITokenService tokenService, IConfiguration configuration, ILogger<AuthService> logger, IHttpContextAccessor httpContextAccessor)
+        public AuthService(AppDbContext context, ITokenService tokenService, ILogger<AuthService> logger)
         {
             _context = context;
             _tokenService = tokenService;
-            _config = configuration;
-            _logger = logger;
-            _httpContextAccessor = httpContextAccessor;
-
-            if (!int.TryParse(_config["JWT:RefreshTokenExpireDays"], out expireDays)) expireDays = 7;
-           
+            _logger = logger;          
         }
 
         public async Task<LoginResponse> LoginAsync(LoginRequest request)
         {
             if (string.IsNullOrWhiteSpace(request.Login))
+
                 throw new ApiException("Логин не указан", 400);
             if (string.IsNullOrWhiteSpace(request.Password))
                 throw new ApiException("Пароль не указан", 400);

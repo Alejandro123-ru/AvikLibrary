@@ -86,7 +86,7 @@ namespace AvikLibrary.Core.Services.ForApi
                     }
                 }
                 _logger.LogInformation("Получено студентов: {Count}", students.Count);
-                await SyncReadersAsync(students, groups, ct);
+                await SyncReadersAsync(students, ct);
 
                 // 4. Пользователи (Admin endpoint) → Users
                 var users = (await _client.GetAdminUsersAsync(ct)).ToList();
@@ -169,7 +169,7 @@ namespace AvikLibrary.Core.Services.ForApi
             await db.SaveChangesAsync(ct);
         }
 
-        private async Task SyncReadersAsync(List<ExternalStudentDto> students, List<ExternalGroupDto> groups, CancellationToken ct)
+        private async Task SyncReadersAsync(List<ExternalStudentDto> students, CancellationToken ct)
         {
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

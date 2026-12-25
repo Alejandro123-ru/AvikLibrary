@@ -1,11 +1,11 @@
 ﻿using AvikLibrary.Core.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 
 namespace AvikLibrary.Core.Data
 {
-    public class DbInitializer
+    public static class DbInitializer
     {
+
         public static void Initialize(AppDbContext context)
         {
             context.Database.EnsureCreated();

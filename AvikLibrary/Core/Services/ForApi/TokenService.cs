@@ -6,7 +6,8 @@ using AvikLibrary.Core.Data;
 using AvikLibrary.Core.Middleware;
 using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Tokens;
+
 
 namespace AvikLibrary.Core.Services.ForApi
 {
@@ -14,23 +15,22 @@ namespace AvikLibrary.Core.Services.ForApi
     {
         private readonly IConfiguration _config;
         private readonly AppDbContext _context;
-        private readonly ILogger<TokenService> _logger;
 
-        private string _key;
-        private int _accessTokenExpireMinutes = 300;
-        private int _refreshTokenExpireDays = 7;
+        private readonly string _key;
+        private readonly int _accessTokenExpireMinutes = 300;
+        private readonly int _refreshTokenExpireDays = 7;
+
 
         public TokenService(IConfiguration configuration, AppDbContext context, ILogger<TokenService> logger)
         {
             _config = configuration;
-            _logger = logger;
             _context = context;
 
             var key = _config["Jwt:Key"];
             if (string.IsNullOrEmpty(key))
             {
                 var ex = new ConfigurationException("Значение секции Jwt:Key пустое или равно null");
-                _logger.LogCritical(ex, "Секция {Jwt:Key} не была указана");
+                logger.LogCritical(ex, "Секция {Jwt:Key} не была указана");
                 throw ex;
             }
 
