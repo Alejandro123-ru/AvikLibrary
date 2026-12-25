@@ -13,16 +13,9 @@
                 <img src="/images/logo.svg" alt="AvikLibrary">
                 <span class="header-title">AvikLibrary</span>
             </div>
-            <nav class="main-nav">
-                <a href="/index.html">Главная</a>
-                <a href="/books/index.html">Каталог книг</a>
-                <a href="/loans/index.html">Мои выдачи</a>
-                <a href="/profile.html">Личный кабинет</a>
-                <a href="/readers/index.html">Читатели</a>
-                <a href="/users/index.html">Учётные записи</a>
-                <span class="user-info" style="display: none;"></span>
-                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
-            </nav>
+            <nav class="main-nav" id="mainNav"></nav>
+            <span class="user-info" id="userInfo" style="display: none;"></span>
+            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
@@ -45,10 +38,8 @@
                     <textarea id="description" name="description" class="input-permaviat" rows="4"></textarea>
                 </div>
                 <div class="form-group">
-                    <label for="authorId">Автор</label>
-                    <select id="authorId" name="authorId" class="input-permaviat" required>
-                        <option value="">Выберите автора</option>
-                    </select>
+                    <label for="authorId">Автор (ID)</label>
+                    <input type="number" id="authorId" name="authorId" class="input-permaviat" required>
                 </div>
                 <div class="form-group">
                     <label for="publisher">Издательство</label>
@@ -64,7 +55,7 @@
                 </div>
                 <div class="form-actions">
                     <button type="submit" class="btn-primary">Сохранить</button>
-                    <a href="/books/index.html" class="btn-secondary">Отмена</a>
+                    <a href="/books/detail.html?id=" + (document.getElementById('bookId')?.value || '') class="btn-secondary">Отмена</a>
                 </div>
             </form>
         </div>
@@ -76,9 +67,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             if (!requireLibrarian()) return;
-
-            const role = api.getRole();
-            document.body.setAttribute('data-role', role != null ? role : '-1');
+            initAuthUI();
 
             const urlParams = new URLSearchParams(window.location.search);
             const bookId = urlParams.get('id');
@@ -90,30 +79,16 @@
             }
 
             document.getElementById('bookId').value = bookId;
+            document.querySelector('a.btn-secondary').href = '/books/detail.html?id=' + bookId;
 
-            const authorSelect = document.getElementById('authorId');
             const form = document.getElementById('bookForm');
 
-            // Загружаем автодополнение авторов
-            try {
-                const booksRes = await api.getBooks({ page: 1, pageSize: 100 });
-                const authors = [...new Set(booksRes.items.map(b => b.authorName).filter(Boolean))];
-                authors.forEach(name => {
-                    const opt = document.createElement('option');
-                    opt.textContent = name;
-                    authorSelect.appendChild(opt);
-                });
-            } catch (err) {
-                console.error('Ошибка загрузки авторов:', err);
-            }
-
-            // Загружаем книгу
             try {
                 const book = await api.getBook(bookId);
                 document.getElementById('isbn').value = book.isbn;
                 document.getElementById('title').value = book.title;
                 document.getElementById('description').value = book.description || '';
-                document.getElementById('authorId').value = book.authorName || '';
+                document.getElementById('authorId').value = book.authorId || '';
                 document.getElementById('publisher').value = book.publisher || '';
                 document.getElementById('publishYear').value = book.publishYear || '';
                 document.getElementById('ubcBkb').value = book.ubc || book.ubcBkb || '';
@@ -128,13 +103,11 @@
                 btn.textContent = 'Сохранение...';
 
                 try {
-                    const authorId = parseInt(authorSelect.value, 10) || 0;
-
                     const data = {
                         isbn: document.getElementById('isbn').value.trim(),
                         title: document.getElementById('title').value.trim(),
                         description: document.getElementById('description').value.trim(),
-                        authorId: authorId,
+                        authorId: parseInt(document.getElementById('authorId').value, 10),
                         publisher: document.getElementById('publisher').value.trim(),
                         publishYear: parseInt(document.getElementById('publishYear').value, 10),
                         ubcBkb: document.getElementById('ubcBkb').value.trim(),

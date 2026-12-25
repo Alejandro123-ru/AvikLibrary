@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AvikLibrary — Главная</title>
+    <title>AvikLibrary — Каталог книг</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -13,42 +13,28 @@
                 <img src="/images/logo.svg" alt="AvikLibrary">
                 <span class="header-title">AvikLibrary</span>
             </div>
-            <nav class="main-nav">
-                <a href="/books/index.html">Каталог книг</a>
-                <a href="/loans/index.html">Мои выдачи</a>
-                <a href="/profile.html">Личный кабинет</a>
-                <a href="/readers/index.html">Читатели</a>
-                <a href="/users/index.html">Учётные записи</a>
-                <span class="user-info" style="display: none;"></span>
-                <a href="#" class="btn-logout">Выйти</a>
-            </nav>
+            <nav class="main-nav" id="mainNav"></nav>
+            <span class="user-info" id="userInfo" style="display: none;"></span>
+            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
     <div class="container-permaviat">
-        <h1 class="page-title">Библиотека техникума</h1>
-
-        <div class="stats-grid">
-            <div class="stat-card">
-                <span class="stat-number" id="stat-books">-</span>
-                <span class="stat-label">Книг в фонде</span>
+        <div class="books-header">
+            <div>
+                <h1 class="page-title">Каталог книг</h1>
+                <p style="color: #697A70; margin: 0; font-size: 14px;">Поиск и просмотр книг библиотеки</p>
             </div>
-            <div class="stat-card">
-                <span class="stat-number" id="stat-copies">-</span>
-                <span class="stat-label">Экземпляров</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-number" id="stat-loans">-</span>
-                <span class="stat-label">Активных выдач</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-number" id="stat-overdue">-</span>
-                <span class="stat-label">Просрочено</span>
-            </div>
+            <a href="/books/create.html" class="btn-primary role-librarian-only">+ Добавить книгу</a>
         </div>
 
-        <div class="alert alert-info" style="margin-top: 30px;">
-            Добро пожаловать в информационную систему библиотеки. Используйте навигацию в верхнем меню для работы с каталогом, выдачами и читателями.
+        <div class="books-search-box" style="margin-bottom: 25px;">
+            <span class="books-search-icon">⌕</span>
+            <input type="text" id="bookSearchInput" class="books-search-input" placeholder="Поиск по названию, автору, описанию...">
+        </div>
+
+        <div id="booksContainer">
+            <div class="empty-state">Загрузка книг...</div>
         </div>
     </div>
 
@@ -62,34 +48,121 @@
             const role = api.getRole();
             document.body.setAttribute('data-role', role != null ? role : '-1');
 
-            // Показываем/скрываем ссылки по роли
-            const readersLink = document.querySelector('a[href="/readers/index.html"]');
-            const usersLink = document.querySelector('a[href="/users/index.html"]');
-            const copiesLink = document.querySelector('a[href="/copies/index.html"]');
+            // Настройка навигации по ролям
+            setupNavigation(role);
 
-            if (role !== 0) {
-                if (readersLink) readersLink.style.display = 'none';
-                if (usersLink) usersLink.style.display = 'none';
-                if (copiesLink) copiesLink.style.display = 'none';
+            // Информация о пользователе
+            const userInfoEl = document.getElementById('userInfo');
+            const btnLogoutEl = document.getElementById('btnLogout');
+            if (userInfoEl && role != null) {
+                userInfoEl.textContent = 'Вошли как: ' + (role === 0 ? 'Библиотекарь' : role === 1 ? 'Студент' : 'Преподаватель');
+                userInfoEl.style.display = 'inline-block';
+            }
+            if (btnLogoutEl) {
+                btnLogoutEl.style.display = 'inline-block';
+                btnLogoutEl.onclick = (e) => { e.preventDefault(); logout(); };
             }
 
-            // Загрузка статистики
-            try {
-                const booksRes = await api.getBooks({ page: 1, pageSize: 1 });
-                document.getElementById('stat-books').textContent = booksRes.totalCount || 0;
-
-                const copiesRes = await api.getCopies();
-                document.getElementById('stat-copies').textContent = copiesRes.length || 0;
-
-                const loansRes = await api.getLoans({ page: 1, pageSize: 1 });
-                document.getElementById('stat-loans').textContent = loansRes.totalCount || 0;
-
-                const overdueRes = await api.getLoans({ page: 1, pageSize: 1, overdueOnly: true });
-                document.getElementById('stat-overdue').textContent = overdueRes.totalCount || 0;
-            } catch (err) {
-                console.error('Ошибка загрузки статистики:', err);
+            // Скрываем кнопку "Добавить книгу" для не-библиотекарей
+            const addBtn = document.querySelector('a[href="/books/create.html"]');
+            if (addBtn && role !== 0) {
+                addBtn.style.display = 'none';
             }
+
+            // Поиск книг
+            const searchInput = document.getElementById('bookSearchInput');
+            const booksContainer = document.getElementById('booksContainer');
+            let searchTimeout;
+
+            async function loadBooks(searchQuery = '') {
+                booksContainer.innerHTML = '<div class="empty-state">Загрузка...</div>';
+
+                try {
+                    const params = { page: 1, pageSize: 50, search: searchQuery };
+                    const data = await api.getBooks(params);
+                    const books = data.items || data || [];
+
+                    if (!books || books.length === 0) {
+                        booksContainer.innerHTML = '<div class="empty-state">Книги не найдены.</div>';
+                        return;
+                    }
+
+                    booksContainer.innerHTML = '';
+                    const grid = document.createElement('div');
+                    grid.className = 'books-grid';
+
+                    books.forEach(book => {
+                        const card = document.createElement('div');
+                        card.className = 'book-card';
+                        card.innerHTML = `
+                            <div class="book-card-cover">Обложка книги</div>
+                            <h3 class="book-card-title">${escapeHtml(book.title)}</h3>
+                            <p class="book-card-author">${escapeHtml(book.authorName || 'Автор не указан')}</p>
+                            <div class="book-card-meta">
+                                <span>ISBN: ${escapeHtml(book.isbn)}</span>
+                                <span>Год: ${book.publishYear || '-'}</span>
+                                <span>Изд-во: ${escapeHtml(book.publisher || '-')}</span>
+                            </div>
+                            <div class="book-card-actions">
+                                <a href="/books/detail.html?id=${book.id}" class="btn-primary" style="min-width: auto; padding: 6px 12px; font-size: 12px;">Подробнее</a>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+
+                    booksContainer.appendChild(grid);
+                } catch (err) {
+                    booksContainer.innerHTML = '<div class="alert alert-error">Ошибка загрузки каталога.</div>';
+                }
+            }
+
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    loadBooks(e.target.value.trim());
+                }, 400);
+            });
+
+            loadBooks();
         });
+
+        function setupNavigation(role) {
+            const nav = document.getElementById('mainNav');
+            if (!nav) return;
+
+            const links = [
+                { href: '/index.html', text: 'Главная (книги)', always: true },
+                { href: '/profile.html', text: 'Личный кабинет', always: true },
+                { href: '/auth/login.html', text: 'Войти', guest: true }
+            ];
+
+            if (role === 0) {
+                // Библиотекарь
+                links.splice(2, 0, { href: '/books/create.html', text: 'Добавить книгу', role: 0 });
+                links.splice(3, 0, { href: '/loans/index.html', text: 'Выдачи и возвраты', role: 0 });
+                links.splice(4, 0, { href: '/replenishment/index.html', text: 'Сообщения преподавателей', role: 0 });
+            } else if (role === 2) {
+                // Преподаватель
+                links.splice(2, 0, { href: '/replenishment/create.html', text: 'Мои заявки', role: 2 });
+            }
+
+            // Строка ролей: 0=библиотекарь, 1=студент, 2=преподаватель
+            const html = links.filter(l => {
+                if (l.always) return true;
+                if (l.guest && !localStorage.getItem('access_token')) return true;
+                if (l.role !== undefined && role === l.role) return true;
+                return false;
+            }).map(l => `<a href="${l.href}"${l.href === window.location.pathname ? ' class="active"' : ''}>${l.text}</a>`).join('');
+
+            nav.innerHTML = html;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 </body>
 </html>

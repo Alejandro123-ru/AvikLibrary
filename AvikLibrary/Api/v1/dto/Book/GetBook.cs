@@ -2,6 +2,7 @@ namespace AvikLibrary.Api.v1.dto.Book
 {
     public class GetBookResponse
     {
+        public int Id { get; set; }
         public string Isbn { get; set; } = null!;
         public string Title { get; set; } = null!;
         public string Description { get; set; } = null!;

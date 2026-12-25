@@ -18,9 +18,21 @@ namespace AvikLibrary.Core.Services.ForApi
             _context = context;
         }
 
-        public async Task<PagedResult<GetBookResponse>> GetAllBooks(int page, int pageSize)
+        public async Task<PagedResult<GetBookResponse>> GetAllBooks(int page, int pageSize, string? search)
         {
-            var query = _context.Books.AsNoTracking();
+            var query = _context.Books
+                .Include(b => b.Author)
+                .AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                query = query.Where(b =>
+                    b.Title.ToLower().Contains(term) ||
+                    b.Author.FullName.ToLower().Contains(term) ||
+                    (b.Description != null && b.Description.ToLower().Contains(term)));
+            }
+
             var total = await query.CountAsync();
 
             var items = await query
@@ -29,6 +41,7 @@ namespace AvikLibrary.Core.Services.ForApi
                 .Take(pageSize)
                 .Select(b => new GetBookResponse
                 {
+                    Id = b.Id,
                     Isbn = b.Isbn,
                     Title = b.Title,
                     Description = b.Description,
@@ -65,6 +78,8 @@ namespace AvikLibrary.Core.Services.ForApi
         {
             Validator.NotNull("dto", dto);
             ValidateBookFields(dto.Isbn, dto.Title, dto.Description, dto.AuthorId, dto.Publisher, dto.PublishYear, dto.UbcBkb);
+            ValidateCreateBookQuantity(dto);
+            ValidatePhysicalCondition(dto.PhysicalCondition);
 
             var author = await _context.Authors.FirstOrDefaultAsync(a => a.Id == dto.AuthorId)
                          ?? throw new ApiException("Автор не найден", 400);
@@ -78,13 +93,34 @@ namespace AvikLibrary.Core.Services.ForApi
                 Title = dto.Title.Trim(),
                 Description = dto.Description?.Trim() ?? "",
                 AuthorId = dto.AuthorId,
-                Author = author,                  // используем уже загруженного автора
+                Author = author,
                 Publisher = dto.Publisher.Trim(),
                 PublishYear = dto.PublishYear,
-                UbcBkb = dto.UbcBkb?.Trim() ?? ""
+                UbcBkb = dto.UbcBkb?.Trim() ?? "",
+                CreatedAt = DateTime.UtcNow
             };
 
             _context.Books.Add(book);
+            await _context.SaveChangesAsync(); // нужно получить book.Id
+
+            // Генерируем инвентарные номера для всех копий
+            var maxInv = await _context.BookCopies.MaxAsync(c => (int?)c.InventoryNumber) ?? 0;
+
+            var condition = ParsePhysicalCondition(dto.PhysicalCondition);
+
+            for (int i = 1; i <= dto.Quantity; i++)
+            {
+                var copy = new BookCopy
+                {
+                    BookId = book.Id,
+                    InventoryNumber = maxInv + i,
+                    Status = BookCopyStatus.Available,
+                    PhysicalCondition = condition,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _context.BookCopies.Add(copy);
+            }
+
             await _context.SaveChangesAsync();
 
             return MapToResponse(book);
@@ -126,6 +162,11 @@ namespace AvikLibrary.Core.Services.ForApi
             var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == id)
                         ?? throw new ApiException($"Книга с Id={id} не найдена", 404);
 
+            var hasActiveLoan = await _context.Loans
+                .AnyAsync(l => l.Copy.BookId == id && l.ReturnDate == null);
+            if (hasActiveLoan)
+                throw new ApiException("Нельзя удалить книгу: у неё есть активные выдачи", 400);
+
             _context.Books.Remove(book);
             await _context.SaveChangesAsync();
         }
@@ -143,8 +184,38 @@ namespace AvikLibrary.Core.Services.ForApi
             Validator.OptionalStringField("УДК/ББК", ubc, length: 50);
         }
 
+        private static void ValidateCreateBookQuantity(CreateBook dto)
+        {
+            if (dto.Quantity < 1)
+                throw new ApiException("Количество экземпляров должно быть не менее 1", 400);
+            if (dto.Quantity > 1000)
+                throw new ApiException("Количество экземпляров не может превышать 1000", 400);
+        }
+
+        private static void ValidatePhysicalCondition(string condition)
+        {
+            if (string.IsNullOrWhiteSpace(condition))
+                throw new ApiException("Физическое состояние не указано", 400);
+
+            var valid = new[] { "New", "Good", "Poor" };
+            if (!valid.Contains(condition, StringComparer.OrdinalIgnoreCase))
+                throw new ApiException($"Физическое состояние должно быть одним из: {string.Join(", ", valid)}", 400);
+        }
+
+        private static BookCopyCondition ParsePhysicalCondition(string condition)
+        {
+            return condition.Trim() switch
+            {
+                "New" or "Новая" => BookCopyCondition.New,
+                "Good" or "Хорошее" => BookCopyCondition.Good,
+                "Poor" or "Плохое" => BookCopyCondition.Poor,
+                _ => throw new ApiException($"Неизвестное физическое состояние: {condition}", 400)
+            };
+        }
+
         private static GetBookResponse MapToResponse(Book b) => new()
         {
+            Id = b.Id,
             Isbn = b.Isbn,
             Title = b.Title,
             Description = b.Description ?? "",

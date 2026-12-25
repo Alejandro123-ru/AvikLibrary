@@ -3,8 +3,483 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AvikLibrary — Создание книги</title>
+    <title>AvikLibrary — Добавить книгу</title>
     <link rel="stylesheet" href="/css/style.css">
+    <style>
+        /* ===== Переключатель режима ===== */
+        .mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 10px;
+            background: #F5F8F3;
+            border-radius: 8px;
+            width: 172px;
+            height: 34px;
+            box-sizing: border-box;
+        }
+        .mode-toggle-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+        }
+        .mode-switch {
+            position: relative;
+            width: 35px;
+            height: 20px;
+            background: #77867B;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        .mode-switch.active {
+            background: #265640;
+        }
+        .mode-switch-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 14px;
+            height: 14px;
+            background: #FFFFFF;
+            border-radius: 50%;
+            transition: left 0.2s;
+        }
+        .mode-switch.active .mode-switch-thumb {
+            left: 18px;
+        }
+
+        /* ===== Блок поиска книги в каталоге ===== */
+        .catalog-search-section {
+            margin-bottom: 25px;
+        }
+        .catalog-search-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+            margin-bottom: 6px;
+        }
+        .catalog-search-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 1062px;
+        }
+        .catalog-search-input {
+            width: 100%;
+            padding: 0 12px 0 38px;
+            height: 42px;
+            font-size: 14px;
+            border: 1.5px solid #265640;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            background: #F9FCF8;
+        }
+        .catalog-search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 17px;
+            color: #265640;
+        }
+        .catalog-search-clear {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #697A70;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0;
+            line-height: 1;
+            display: none;
+        }
+
+        .catalog-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            max-width: 1062px;
+            background: #FFFFFF;
+            border: 1px solid #C9D5CA;
+            border-radius: 9px;
+            box-shadow: 0px 4px 12px rgba(0,0,0,0.1);
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-sizing: border-box;
+            display: none;
+        }
+        .catalog-dropdown-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 9px;
+        }
+        .catalog-dropdown-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #526358;
+        }
+        .catalog-dropdown-count {
+            font-size: 11px;
+            font-weight: 600;
+            color: #526358;
+            background: #F5F8F3;
+            padding: 4px 9px;
+            border-radius: 99px;
+        }
+        .catalog-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 10px;
+            cursor: pointer;
+            border-radius: 7px;
+        }
+        .catalog-dropdown-item:hover {
+            background: #E8F1E7;
+        }
+        .catalog-dropdown-item.selected {
+            background: #E8F1E7;
+        }
+        .catalog-dropdown-item.book-icon {
+            width: 30px;
+            height: 30px;
+            background: #F5F8F3;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .catalog-dropdown-data {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+        .catalog-dropdown-title-text {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+            margin: 0;
+        }
+        .catalog-dropdown-subtitle {
+            font-size: 12px;
+            font-weight: 400;
+            color: #526358;
+            margin: 0;
+        }
+        .catalog-dropdown-arrow {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        /* ===== Форма новой карточки ===== */
+        .new-card-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            width: 100%;
+        }
+        .field-row {
+            display: flex;
+            gap: 14px;
+            width: 100%;
+        }
+        .field-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field-col.full {
+            flex: 1 1 100%;
+        }
+        .field-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+        }
+        .field-input {
+            width: 100%;
+            padding: 0 12px;
+            height: 42px;
+            background: #FFFFFF;
+            border: 1px solid #C9D5CA;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            font-size: 14px;
+        }
+        .field-input:focus {
+            border-color: #265640;
+        }
+        .field-textarea {
+            width: 100%;
+            padding: 0 12px;
+            height: 60px;
+            background: #FFFFFF;
+            border: 1px solid #C9D5CA;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            font-size: 14px;
+            resize: vertical;
+        }
+        .field-textarea:focus {
+            border-color: #265640;
+        }
+        .field-search-wrap {
+            position: relative;
+        }
+        .field-search-input {
+            width: 100%;
+            padding: 0 12px 0 38px;
+            height: 42px;
+            background: #F9FCF8;
+            border: 1.5px solid #265640;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            font-size: 14px;
+        }
+        .field-search-input:focus {
+            border-color: #265640;
+        }
+        .field-search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 17px;
+            color: #265640;
+        }
+        .author-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: #FFFFFF;
+            border: 1px solid #C9D5CA;
+            border-radius: 9px;
+            box-shadow: 0px 4px 12px rgba(0,0,0,0.1);
+            max-height: 124px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-sizing: border-box;
+            display: none;
+        }
+        .author-suggestions-header {
+            font-size: 11px;
+            font-weight: 600;
+            color: #526358;
+            padding: 2px 9px;
+        }
+        .author-suggestion-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 10px;
+            cursor: pointer;
+            border-radius: 7px;
+        }
+        .author-suggestion-item:hover {
+            background: #E8F1E7;
+        }
+        .author-suggestion-item.selected {
+            background: #E8F1E7;
+        }
+        .author-suggestion-icon {
+            width: 30px;
+            height: 30px;
+            background: #D7E8D7;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .author-suggestion-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+            margin: 0;
+        }
+        .author-suggestion-arrow {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        /* ===== Параметры экземпляров ===== */
+        .copies-params-section {
+            margin-top: 8px;
+        }
+        .copies-params-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #1D2B23;
+            margin: 0 0 8px 0;
+        }
+        .copies-params-row {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            width: 100%;
+        }
+        .quantity-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .quantity-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+        }
+        .quantity-counter {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            width: 188px;
+            height: 42px;
+            background: #FFFFFF;
+            border: 1px solid #C9D5CA;
+            border-radius: 8px;
+        }
+        .quantity-btn {
+            width: 17px;
+            height: 17px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #265640;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .quantity-btn:hover {
+            opacity: 0.8;
+        }
+        .quantity-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1D2B23;
+            min-width: 20px;
+            text-align: center;
+        }
+        .condition-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+        .condition-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+        }
+        .condition-select {
+            width: 100%;
+            padding: 0 12px;
+            height: 42px;
+            background: #FFFFFF;
+            border: 1px solid #C9D5CA;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            font-size: 14px;
+            color: #1D2B23;
+        }
+        .condition-select:focus {
+            border-color: #265640;
+        }
+        .condition-hint {
+            font-size: 12px;
+            font-weight: 400;
+            color: #526358;
+            margin-top: 2px;
+        }
+
+        /* ===== Разделитель ===== */
+        .section-divider {
+            width: 100%;
+            height: 1px;
+            background: #DCE3DA;
+            margin: 15px 0;
+        }
+
+        /* ===== Действия формы ===== */
+        .form-actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+        .form-hint {
+            font-size: 12px;
+            font-weight: 400;
+            color: #526358;
+        }
+        .btn-cancel {
+            width: 82px;
+            height: 42px;
+            background: #FFFFFF;
+            border: 1px solid #C9D5CA;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1D2B23;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 15px;
+        }
+        .btn-cancel:hover {
+            border-color: #265640;
+        }
+        .btn-submit {
+            width: 317px;
+            height: 42px;
+            background: #DFE8DD;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #526358;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 15px;
+        }
+        .btn-submit:not(:disabled):hover {
+            background: #265640;
+            color: #FFFFFF;
+        }
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .hidden { display: none !important; }
+    </style>
 </head>
 <body>
     <header>
@@ -13,58 +488,132 @@
                 <img src="/images/logo.svg" alt="AvikLibrary">
                 <span class="header-title">AvikLibrary</span>
             </div>
-            <nav class="main-nav">
-                <a href="/index.html">Главная</a>
-                <a href="/books/index.html">Каталог книг</a>
-                <a href="/loans/index.html">Мои выдачи</a>
-                <a href="/profile.html">Личный кабинет</a>
-                <a href="/readers/index.html">Читатели</a>
-                <a href="/users/index.html">Учётные записи</a>
-                <span class="user-info" style="display: none;"></span>
-                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
-            </nav>
+            <nav class="main-nav" id="mainNav"></nav>
+            <span class="user-info" id="userInfo" style="display: none;"></span>
+            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
     <div class="container-permaviat">
-        <h1 class="page-title">Создание книги</h1>
+        <h1 class="page-title">Добавить книгу</h1>
 
         <div class="form-card">
-            <form id="bookForm">
-                <div class="form-group">
-                    <label for="isbn">ISBN</label>
-                    <input type="text" id="isbn" name="isbn" class="input-permaviat" placeholder="978-5-17-118123-4" required>
+            <form id="bookForm" novalidate>
+
+                <!-- Способ добавления -->
+                <div style="display: flex; align-items: center; gap: 12px; width: 100%;">
+                    <div style="display: flex; flex-direction: column; gap: 3px; flex: 1;">
+                        <div style="font-size: 21px; font-weight: 600; color: #1D2B23;">Данные книги</div>
+                        <div id="modeSubtitle" style="font-size: 13px; font-weight: 400; color: #526358;">Заполните данные книги и укажите параметры её экземпляров.</div>
+                    </div>
+                    <div class="mode-toggle">
+                        <span class="mode-toggle-label">Добавить новую</span>
+                        <div class="mode-switch" id="modeSwitch" role="switch" aria-checked="true">
+                            <div class="mode-switch-thumb"></div>
+                        </div>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="title">Название</label>
-                    <input type="text" id="title" name="title" class="input-permaviat" placeholder="Война и мир" required>
+
+                <div id="dividerNewCard" class="section-divider"></div>
+
+                <!-- Поля новой карточки (видны когда переключатель включён) -->
+                <div id="newCardFields" class="new-card-fields">
+
+                    <!-- ISBN и название -->
+                    <div class="field-row">
+                        <div class="field-col">
+                            <label class="field-label">ISBN *</label>
+                            <input type="text" id="isbn" class="field-input" placeholder="Введите ISBN" maxlength="13">
+                        </div>
+                        <div class="field-col">
+                            <label class="field-label">Название *</label>
+                            <input type="text" id="title" class="field-input" placeholder="Белая гвардия">
+                        </div>
+                    </div>
+
+                    <!-- Описание -->
+                    <div>
+                        <label class="field-label">Описание</label>
+                        <textarea id="description" class="field-textarea" placeholder="Роман о семье Турбиных на фоне Гражданской войны."></textarea>
+                    </div>
+
+                    <!-- Поиск автора -->
+                    <div class="field-search-wrap">
+                        <label class="field-label">Автор *</label>
+                        <input type="text" id="authorSearch" class="field-search-input" placeholder="Булгаков">
+                        <span class="field-search-icon">🔍</span>
+                        <div id="authorSuggestions" class="author-suggestions"></div>
+                        <input type="hidden" id="authorId" value="">
+                    </div>
+
+                    <!-- Издательские сведения -->
+                    <div class="field-row">
+                        <div class="field-col">
+                            <label class="field-label">Издатель *</label>
+                            <input type="text" id="publisher" class="field-input" placeholder="Введите издателя">
+                        </div>
+                        <div class="field-col" style="flex: 0 0 145px;">
+                            <label class="field-label">Год выпуска *</label>
+                            <input type="number" id="publishYear" class="field-input" placeholder="ГГГГ" min="1450" max="2027">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="field-label">UbcBkb *</label>
+                        <input type="text" id="ubcBkb" class="field-input" placeholder="Введите UbcBkb">
+                    </div>
+
+                    <div class="section-divider"></div>
                 </div>
-                <div class="form-group">
-                    <label for="description">Описание</label>
-                    <textarea id="description" name="description" class="input-permaviat" rows="4"></textarea>
+
+                <!-- Поиск существующей книги (видно когда переключатель выключен) -->
+                <div id="catalogSearchSection" class="catalog-search-section hidden">
+                    <label class="catalog-search-label">Поиск книги в каталоге</label>
+                    <div class="catalog-search-wrap">
+                        <input type="text" id="bookSearch" class="catalog-search-input" placeholder="Начните вводить название или описание...">
+                        <span class="catalog-search-icon">🔍</span>
+                        <button type="button" id="bookSearchClear" class="catalog-search-clear">×</button>
+                    </div>
+                    <div id="bookSearchDropdown" class="catalog-dropdown"></div>
                 </div>
-                <div class="form-group">
-                    <label for="authorId">Автор</label>
-                    <select id="authorId" name="authorId" class="input-permaviat" required>
-                        <option value="">Выберите автора</option>
-                    </select>
+
+                <!-- Параметры экземпляров (общие для обоих режимов) -->
+                <div class="copies-params-section">
+                    <div class="copies-params-title">Экземпляры</div>
+                    <div class="copies-params-row">
+                        <div class="quantity-group">
+                            <label class="quantity-label">Количество *</label>
+                            <div class="quantity-counter">
+                                <button type="button" class="quantity-btn" id="btnQtyMinus">−</button>
+                                <span class="quantity-value" id="quantityValue">3</span>
+                                <button type="button" class="quantity-btn" id="btnQtyPlus">+</button>
+                            </div>
+                        </div>
+                        <div class="condition-group">
+                            <label class="condition-label">Физическое состояние *</label>
+                            <select id="physicalCondition" class="condition-select">
+                                <option value="Good">Хорошее</option>
+                                <option value="New">Новая</option>
+                                <option value="Poor">Плохое</option>
+                            </select>
+                            <div class="condition-hint" id="conditionHint">Выбранное состояние будет указано для всех 3 экземпляров.</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="publisher">Издательство</label>
-                    <input type="text" id="publisher" name="publisher" class="input-permaviat" placeholder="АСТ" required>
+
+                <div class="section-divider"></div>
+
+                <!-- Действия формы -->
+                <div class="form-actions-row">
+                    <div class="form-hint" id="formHint">Заполните данные о книге</div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn-cancel" id="btnCancel">Отмена</button>
+                        <button type="submit" id="btnSubmit" class="btn-submit" disabled>
+                            <span>Создать книгу и добавить 3 экземпляра</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="publishYear">Год издания</label>
-                    <input type="number" id="publishYear" name="publishYear" class="input-permaviat" min="1450" max="2027" required>
-                </div>
-                <div class="form-group">
-                    <label for="ubcBkb">УДК / ББК</label>
-                    <input type="text" id="ubcBkb" name="ubcBkb" class="input-permaviat" placeholder="84(2)6">
-                </div>
-                <div class="form-actions">
-                    <button type="submit" class="btn-primary">Создать книгу</button>
-                    <a href="/books/index.html" class="btn-secondary">Отмена</a>
-                </div>
+
             </form>
         </div>
     </div>
@@ -75,57 +624,367 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             if (!requireLibrarian()) return;
+            initAuthUI();
 
-            const role = api.getRole();
-            document.body.setAttribute('data-role', role != null ? role : '-1');
+            // Состояние
+            let isNewCardMode = true; // переключатель: true = новая карточка, false = из каталога
+            let selectedBook = null;     // для режима из каталога
+            let selectedAuthorId = 0;    // для режима новой карточки
+            let searchTimeout;
+            let authorSearchTimeout;
 
-            const authorSelect = document.getElementById('authorId');
-            const form = document.getElementById('bookForm');
+            // Элементы DOM
+            const modeSwitch = document.getElementById('modeSwitch');
+            const modeThumb = modeSwitch.querySelector('.mode-switch-thumb');
+            const modeSubtitle = document.getElementById('modeSubtitle');
+            const newCardFields = document.getElementById('newCardFields');
+            const dividerNewCard = document.getElementById('dividerNewCard');
+            const catalogSearchSection = document.getElementById('catalogSearchSection');
+            const formHint = document.getElementById('formHint');
+            const btnSubmit = document.getElementById('btnSubmit');
+            const btnCancel = document.getElementById('btnCancel');
 
-            // Загружаем авторов
-            try {
-                // Используем книги, чтобы получить список авторов (упрощённо)
-                const booksRes = await api.getBooks({ page: 1, pageSize: 100 });
-                const authors = [...new Set(booksRes.items.map(b => b.authorName).filter(Boolean))];
-                authors.forEach(name => {
-                    const opt = document.createElement('option');
-                    opt.textContent = name;
-                    authorSelect.appendChild(opt);
-                });
-            } catch (err) {
-                console.error('Ошибка загрузки авторов:', err);
-            }
+            // Поиск книги (каталог)
+            const bookSearchInput = document.getElementById('bookSearch');
+            const bookSearchDropdown = document.getElementById('bookSearchDropdown');
+            const bookSearchClear = document.getElementById('bookSearchClear');
 
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const btn = form.querySelector('button[type="submit"]');
-                btn.disabled = true;
-                btn.textContent = 'Создание...';
+            // Поля новой карточки
+            const isbnInput = document.getElementById('isbn');
+            const titleInput = document.getElementById('title');
+            const descriptionInput = document.getElementById('description');
+            const authorSearchInput = document.getElementById('authorSearch');
+            const authorSuggestions = document.getElementById('authorSuggestions');
+            const authorIdInput = document.getElementById('authorId');
+            const publisherInput = document.getElementById('publisher');
+            const publishYearInput = document.getElementById('publishYear');
+            const ubcBkbInput = document.getElementById('ubcBkb');
 
-                try {
-                    const authorId = parseInt(authorSelect.value, 10) || 0;
+            // Параметры экземпляров
+            const quantityValueEl = document.getElementById('quantityValue');
+            const conditionSelect = document.getElementById('physicalCondition');
+            const conditionHint = document.getElementById('conditionHint');
+            let quantity = 3;
 
-                    const data = {
-                        isbn: document.getElementById('isbn').value.trim(),
-                        title: document.getElementById('title').value.trim(),
-                        description: document.getElementById('description').value.trim(),
-                        authorId: authorId,
-                        publisher: document.getElementById('publisher').value.trim(),
-                        publishYear: parseInt(document.getElementById('publishYear').value, 10),
-                        ubcBkb: document.getElementById('ubcBkb').value.trim(),
-                    };
+            // Переключатель режима
+            modeSwitch.addEventListener('click', () => {
+                isNewCardMode = !isNewCardMode;
+                modeSwitch.classList.toggle('active', isNewCardMode);
+                modeThumb.style.left = isNewCardMode ? '18px' : '3px';
+                modeSwitch.style.background = isNewCardMode ? '#265640' : '#77867B';
 
-                    await api.createBook(data);
-                    showSuccess('Книга успешно создана.');
-                    window.location.href = '/books/index.html';
-                } catch (err) {
-                    console.error(err);
-                } finally {
-                    btn.disabled = false;
-                    btn.textContent = 'Создать книгу';
+                newCardFields.classList.toggle('hidden', !isNewCardMode);
+                dividerNewCard.classList.toggle('hidden', !isNewCardMode);
+                catalogSearchSection.classList.toggle('hidden', isNewCardMode);
+
+                bookSearchDropdown.style.display = 'none';
+                authorSuggestions.style.display = 'none';
+                selectedBook = null;
+                selectedAuthorId = 0;
+                authorIdInput.value = '';
+                authorSearchInput.value = '';
+
+                updateSubmitButton();
+                updateHint();
+            });
+
+            // ---- Режим из каталога: поиск книг ----
+            bookSearchInput.addEventListener('input', (e) => {
+                const q = e.target.value.trim();
+                clearTimeout(searchTimeout);
+
+                if (q.length < 2) {
+                    bookSearchDropdown.style.display = 'none';
+                    bookSearchClear.style.display = 'none';
+                    selectedBook = null;
+                    updateSubmitButton();
+                    return;
+                }
+
+                bookSearchClear.style.display = 'block';
+
+                searchTimeout = setTimeout(async () => {
+                    try {
+                        const data = await api.getBooks({ page: 1, pageSize: 5, search: q });
+                        const books = data.items || data || [];
+
+                        bookSearchDropdown.innerHTML = '';
+
+                        // Заголовок результатов
+                        const header = document.createElement('div');
+                        header.className = 'catalog-dropdown-header';
+                        header.innerHTML = `
+                            <div class="catalog-dropdown-title">Совпадения в каталоге</div>
+                            <div class="catalog-dropdown-count">Найдено: ${books.length}</div>
+                        `;
+                        bookSearchDropdown.appendChild(header);
+
+                        // Первый пункт — "+ Сохранить как новую"
+                        const newItem = document.createElement('div');
+                        newItem.className = 'catalog-dropdown-item new-item';
+                        newItem.innerHTML = `
+                            <div class="book-icon">📖</div>
+                            <div class="catalog-dropdown-data">
+                                <div class="catalog-dropdown-title-text">+ Сохранить как новую</div>
+                                <div class="catalog-dropdown-subtitle">Создать новую книгу с указанными параметрами</div>
+                            </div>
+                            <div class="catalog-dropdown-arrow">▸</div>
+                        `;
+                        newItem.onclick = () => {
+                            bookSearchInput.value = '';
+                            bookSearchDropdown.style.display = 'none';
+                            bookSearchClear.style.display = 'none';
+                            selectedBook = null;
+                            updateSubmitButton();
+                        };
+                        bookSearchDropdown.appendChild(newItem);
+
+                        // Существующие книги
+                        books.forEach(book => {
+                            const item = document.createElement('div');
+                            item.className = 'catalog-dropdown-item';
+                            item.innerHTML = `
+                                <div class="book-icon">📖</div>
+                                <div class="catalog-dropdown-data">
+                                    <div class="catalog-dropdown-title-text">${escapeHtml(book.title)}</div>
+                                    <div class="catalog-dropdown-subtitle">${escapeHtml(book.authorName || 'Автор не указан')} · ${escapeHtml(book.publisher || '')} · ${book.publishYear || ''}</div>
+                                </div>
+                                <div class="catalog-dropdown-arrow">▸</div>
+                            `;
+                            item.onclick = () => {
+                                bookSearchInput.value = book.title;
+                                bookSearchDropdown.style.display = 'none';
+                                bookSearchClear.style.display = 'none';
+                                selectedBook = book;
+                                updateSubmitButton();
+                            };
+                            bookSearchDropdown.appendChild(item);
+                        });
+
+                        bookSearchDropdown.style.display = books.length > 0 ? 'block' : 'none';
+                    } catch (err) {
+                        bookSearchDropdown.style.display = 'none';
+                    }
+                }, 400);
+            });
+
+            bookSearchClear.addEventListener('click', () => {
+                bookSearchInput.value = '';
+                bookSearchDropdown.style.display = 'none';
+                bookSearchClear.style.display = 'none';
+                selectedBook = null;
+                updateSubmitButton();
+            });
+
+            // Закрытие выпадающих списков при клике снаружи
+            document.addEventListener('click', (e) => {
+                if (!bookSearchInput.contains(e.target) && !bookSearchDropdown.contains(e.target)) {
+                    bookSearchDropdown.style.display = 'none';
+                }
+                if (!authorSearchInput.contains(e.target) && !authorSuggestions.contains(e.target)) {
+                    authorSuggestions.style.display = 'none';
                 }
             });
+
+            // ---- Режим новой карточки: поиск автора ----
+            authorSearchInput.addEventListener('input', (e) => {
+                const q = e.target.value.trim();
+                clearTimeout(authorSearchTimeout);
+
+                if (q.length < 1) {
+                    authorSuggestions.style.display = 'none';
+                    selectedAuthorId = 0;
+                    authorIdInput.value = '';
+                    updateSubmitButton();
+                    return;
+                }
+
+                authorSearchTimeout = setTimeout(async () => {
+                    try {
+                        // Поиск авторов через список книг (фильтрация по автору)
+                        const data = await api.getBooks({ page: 1, pageSize: 20, search: q });
+                        const books = data.items || data || [];
+
+                        // Собираем уникальных авторов
+                        const authorMap = new Map();
+                        books.forEach(b => {
+                            if (b.authorName && !authorMap.has(b.authorName)) {
+                                authorMap.set(b.authorName, b.authorId || 0);
+                            }
+                        });
+
+                        authorSuggestions.innerHTML = '';
+                        const header = document.createElement('div');
+                        header.className = 'author-suggestions-header';
+                        header.textContent = 'Авторы в каталоге';
+                        authorSuggestions.appendChild(header);
+
+                        authorMap.forEach((id, name) => {
+                            const item = document.createElement('div');
+                            item.className = 'author-suggestion-item';
+                            item.innerHTML = `
+                                <div class="author-suggestion-icon">👤</div>
+                                <div class="catalog-dropdown-data">
+                                    <div class="catalog-dropdown-title-text">${escapeHtml(name)}</div>
+                                </div>
+                                <div class="catalog-dropdown-arrow">▸</div>
+                            `;
+                            item.onclick = () => {
+                                authorSearchInput.value = name;
+                                selectedAuthorId = id;
+                                authorIdInput.value = id;
+                                authorSuggestions.style.display = 'none';
+                                updateSubmitButton();
+                            };
+                            authorSuggestions.appendChild(item);
+                        });
+
+                        authorSuggestions.style.display = authorMap.size > 0 ? 'block' : 'none';
+                    } catch (err) {
+                        authorSuggestions.style.display = 'none';
+                    }
+                }, 400);
+            });
+
+            // ---- Счётчик количества ----
+            document.getElementById('btnQtyMinus').addEventListener('click', () => {
+                if (quantity > 1) {
+                    quantity--;
+                    quantityValueEl.textContent = quantity;
+                    updateConditionHint();
+                    updateSubmitButton();
+                }
+            });
+            document.getElementById('btnQtyPlus').addEventListener('click', () => {
+                if (quantity < 1000) {
+                    quantity++;
+                    quantityValueEl.textContent = quantity;
+                    updateConditionHint();
+                    updateSubmitButton();
+                }
+            });
+
+            conditionSelect.addEventListener('change', () => {
+                updateConditionHint();
+            });
+
+            function updateConditionHint() {
+                const conditionLabel = conditionSelect.options[conditionSelect.selectedIndex].text;
+                conditionHint.textContent = `Выбранное состояние будет указано для всех ${quantity} экземпляров.`;
+            }
+
+            // ---- Валидация и кнопка отправки ----
+            function updateHint() {
+                if (isNewCardMode) {
+                    formHint.textContent = 'Заполните данные о книге';
+                } else {
+                    formHint.textContent = selectedBook ? 'Книга выбрана из каталога' : 'Выберите книгу из каталога';
+                }
+            }
+
+            function updateSubmitButton() {
+                let valid = false;
+
+                if (isNewCardMode) {
+                    const isbn = isbnInput.value.trim();
+                    const title = titleInput.value.trim();
+                    const authorId = parseInt(authorIdInput.value, 10) || 0;
+                    const publisher = publisherInput.value.trim();
+                    const publishYear = publishYearInput.value.trim();
+
+                    valid = isbn && title && authorId > 0 && publisher && publishYear;
+                } else {
+                    valid = selectedBook !== null;
+                }
+
+                btnSubmit.disabled = !valid || quantity < 1;
+                btnSubmit.style.opacity = valid ? '1' : '0.6';
+
+                // Обновляем текст кнопки с количеством
+                if (isNewCardMode) {
+                    btnSubmit.querySelector('span').textContent = `Создать книгу и добавить ${quantity} экземпляра`;
+                } else {
+                    btnSubmit.querySelector('span').textContent = `Добавить ${quantity} экземпляра`;
+                }
+            }
+
+            // Слушатели изменений полей новой карточки
+            [isbnInput, titleInput, descriptionInput, publisherInput, publishYearInput, ubcBkbInput].forEach(el => {
+                el.addEventListener('input', () => {
+                    updateSubmitButton();
+                });
+            });
+            authorSearchInput.addEventListener('input', () => {
+                // authorId сбрасывается при вводе текста, пока пользователь не выберет из подсказок
+                if (!authorSearchInput.value.trim()) {
+                    selectedAuthorId = 0;
+                    authorIdInput.value = '';
+                }
+                updateSubmitButton();
+            });
+
+            btnCancel.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.location.href = '/index.html';
+            });
+
+            // ---- Отправка формы ----
+            document.getElementById('bookForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                btnSubmit.disabled = true;
+                const btnText = btnSubmit.querySelector('span');
+                btnText.textContent = 'Создание...';
+
+                try {
+                    if (isNewCardMode) {
+                        // Режим новой карточки: создаём книгу + экземпляры
+                        const bookData = {
+                            isbn: isbnInput.value.trim(),
+                            title: titleInput.value.trim(),
+                            description: descriptionInput.value.trim() || null,
+                            authorId: parseInt(authorIdInput.value, 10),
+                            publisher: publisherInput.value.trim(),
+                            publishYear: parseInt(publishYearInput.value, 10),
+                            ubcBkb: ubcBkbInput.value.trim() || null,
+                            quantity: quantity,
+                            physicalCondition: conditionSelect.value
+                        };
+
+                        await api.createBook(bookData);
+                        showSuccess(`Книга и ${quantity} экземпляр(ов) созданы.`);
+                    } else {
+                        // Режим из каталога: добавляем экземпляры к существующей книге
+                        await api.createCopiesBatch({
+                            bookId: selectedBook.id,
+                            quantity: quantity,
+                            physicalCondition: conditionSelect.value
+                        });
+                        showSuccess(`${quantity} экземпляр(ов) добавлено к книге "${selectedBook.title}".`);
+                    }
+
+                    window.location.href = '/index.html';
+                } catch (err) {
+                    console.error(err);
+                    showError('Ошибка при создании книги и экземпляров.');
+                } finally {
+                    btnSubmit.disabled = false;
+                    btnText.textContent = isNewCardMode
+                        ? `Создать книгу и добавить ${quantity} экземпляра`
+                        : `Добавить ${quantity} экземпляра`;
+                }
+            });
+
+            // Инициализация
+            updateSubmitButton();
+            updateConditionHint();
         });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 </body>
 </html>

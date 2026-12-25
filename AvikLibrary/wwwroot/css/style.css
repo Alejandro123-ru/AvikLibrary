@@ -863,3 +863,538 @@ body[data-role="0"] .role-librarian-only {
 .copies-table {
     margin-top: 15px;
 }
+
+/* ---------- Каталог книг (главная) ---------- */
+.books-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.books-search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 400px;
+    height: 41px;
+    border: 1px solid #DCE5DD;
+    border-radius: 8px;
+    background: #FFFFFF;
+}
+
+.books-search-icon {
+    font-size: 16px;
+    color: #697A70;
+    flex-shrink: 0;
+}
+
+.books-search-input {
+    border: none;
+    outline: none;
+    font-size: 12px;
+    color: #8C9990;
+    flex: 1;
+    min-width: 0;
+}
+
+.books-search-input::placeholder {
+    color: #8C9990;
+    opacity: 1;
+}
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+}
+
+.book-card {
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+    transition: box-shadow 0.2s linear;
+}
+
+.book-card:hover {
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.book-card-cover {
+    width: 100%;
+    height: 200px;
+    background: #F8F9F7;
+    border: 1px dashed #DCE5DD;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #697A70;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.book-card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #20342B;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.book-card-author {
+    font-size: 13px;
+    color: #697A70;
+    margin: 0;
+}
+
+.book-card-meta {
+    font-size: 12px;
+    color: #697A70;
+    margin: 0;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.book-card-actions {
+    margin-top: auto;
+    display: flex;
+    gap: 8px;
+}
+
+/* ---------- Выпадающий список поиска книг ---------- */
+.book-search-dropdown {
+    position: absolute;
+    z-index: 1000;
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 8px;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+    max-height: 300px;
+    overflow-y: auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.book-search-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid #F2F5F3;
+    transition: background 0.2s linear;
+}
+
+.book-search-dropdown-item:last-child {
+    border-bottom: none;
+}
+
+.book-search-dropdown-item:hover {
+    background: #F8F9F7;
+}
+
+.book-search-dropdown-item.new-item {
+    background: #E6F3E6;
+    border-left: 3px solid #285345;
+}
+
+.book-search-dropdown-item.new-item:hover {
+    background: #D4EBCD;
+}
+
+.book-search-dropdown-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #20342B;
+    margin: 0;
+}
+
+.book-search-dropdown-subtitle {
+    font-size: 12px;
+    color: #697A70;
+    margin: 0;
+}
+
+.book-search-dropdown-isbn {
+    font-size: 11px;
+    color: #697A70;
+    font-family: monospace;
+}
+
+/* ---------- Детальная страница книги ---------- */
+.book-detail-header {
+    margin-bottom: 30px;
+}
+
+.book-detail-cover {
+    width: 200px;
+    height: 280px;
+    background: #F8F9F7;
+    border: 1px dashed #DCE5DD;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #697A70;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    padding: 20px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.book-detail-info {
+    flex: 1;
+    min-width: 300px;
+}
+
+.book-detail-meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+}
+
+.book-detail-meta-table th {
+    width: 140px;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 800;
+    color: #697A70;
+    text-transform: uppercase;
+    border-bottom: 1px solid #F2F5F3;
+}
+
+.book-detail-meta-table td {
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #20342B;
+    border-bottom: 1px solid #F2F5F3;
+}
+
+.book-detail-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+    flex-wrap: wrap;
+}
+
+.book-detail-actions .btn-primary {
+    min-width: 150px;
+}
+
+/* ---------- Форма создания книги (библиотекарь) ---------- */
+.book-create-search {
+    margin-bottom: 25px;
+}
+
+.book-create-search-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    color: #20342B;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+.book-create-search-input-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+}
+
+.book-create-search-input {
+    width: 100%;
+    padding: 12px 40px 12px 15px;
+    font-size: 14px;
+    border: 2px solid #0064ad;
+    border-radius: 8px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.book-create-search-clear {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #697A70;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0;
+    line-height: 1;
+}
+
+.book-create-search-clear:hover {
+    color: #20342B;
+}
+
+.book-create-quantity-group {
+    margin-bottom: 25px;
+}
+
+.book-create-quantity-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    color: #20342B;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+.book-create-quantity-input {
+    width: 120px;
+    padding: 10px 15px;
+    font-size: 14px;
+    border: 2px solid #0064ad;
+    border-radius: 8px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+/* ---------- Интерфейс выдачи/возврата (библиотекарь) ---------- */
+.loans-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.loan-issue-card {
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 30px;
+    box-sizing: border-box;
+}
+
+.loan-issue-card h3 {
+    margin-top: 0;
+}
+
+.loan-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.loan-reader-search {
+    grid-column: 1 / -1;
+}
+
+.loan-reader-results {
+    position: absolute;
+    z-index: 1000;
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 8px;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+    max-height: 250px;
+    overflow-y: auto;
+    width: 100%;
+    box-sizing: border-box;
+    display: none;
+}
+
+.loan-reader-results.show {
+    display: block;
+}
+
+.loan-reader-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid #F2F5F3;
+    transition: background 0.2s linear;
+}
+
+.loan-reader-result-item:last-child {
+    border-bottom: none;
+}
+
+.loan-reader-result-item:hover {
+    background: #F8F9F7;
+}
+
+.loan-reader-result-info {
+    flex: 1;
+}
+
+.loan-reader-result-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: #20342B;
+    margin: 0;
+}
+
+.loan-reader-result-ticket {
+    font-size: 12px;
+    color: #697A70;
+    margin: 0;
+}
+
+.loan-active-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.loan-active-table th {
+    padding: 12px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 800;
+    color: #697A70;
+    text-transform: uppercase;
+    border-bottom: 2px solid #0064ad;
+}
+
+.loan-active-table td {
+    padding: 12px;
+    font-size: 14px;
+    color: #20342B;
+    border-bottom: 1px solid #F2F5F3;
+}
+
+.loan-action-btn {
+    padding: 8px 16px;
+    font-size: 13px;
+    min-width: 90px;
+}
+
+/* ---------- Заявки на пополнение ---------- */
+.replenishment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.replenishment-card {
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.replenishment-card.unreviewed {
+    border-left: 4px solid #FFA500;
+    background: #FFF9F0;
+}
+
+.replenishment-card.reviewed {
+    border-left: 4px solid #285345;
+    background: #F0F7F0;
+    opacity: 0.85;
+}
+
+.replenishment-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.replenishment-card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #20342B;
+    margin: 0;
+}
+
+.replenishment-card-date {
+    font-size: 12px;
+    color: #697A70;
+    margin: 0;
+}
+
+.replenishment-card-status {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+.replenishment-card-status-unreviewed {
+    background: #FFF3CD;
+    color: #8A650C;
+}
+
+.replenishment-card-status-reviewed {
+    background: #D4EBCD;
+    color: #285345;
+}
+
+.replenishment-card-message {
+    font-size: 14px;
+    color: #20342B;
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.replenishment-card-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.replenishment-form {
+    background: #FFFFFF;
+    border: 1px solid #E5EBE5;
+    border-radius: 12px;
+    padding: 25px;
+    box-sizing: border-box;
+    max-width: 600px;
+}
+
+/* ---------- Адаптивность ---------- */
+@media (max-width: 1080px) {
+    .books-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 16px;
+    }
+
+    .loan-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .book-detail-header {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .book-detail-cover {
+        width: 100%;
+        max-width: 200px;
+    }
+}

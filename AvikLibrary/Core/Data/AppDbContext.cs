@@ -35,6 +35,12 @@ namespace AvikLibrary.Core.Data
                     v => v.ToString(),
                     v => (BookCopyStatus)Enum.Parse(typeof(BookCopyStatus), v));
 
+            modelBuilder.Entity<BookCopy>()
+                .Property(c => c.PhysicalCondition)
+                .HasConversion(
+                    v => v.ToString(),
+                    v => (BookCopyCondition)Enum.Parse(typeof(BookCopyCondition), v));
+
             modelBuilder.Entity<Book>().HasIndex(b => b.Isbn).IsUnique();
             modelBuilder.Entity<Reader>().HasIndex(r => r.TicketNumber).IsUnique();
             modelBuilder.Entity<User>().HasIndex(u => u.Login).IsUnique();

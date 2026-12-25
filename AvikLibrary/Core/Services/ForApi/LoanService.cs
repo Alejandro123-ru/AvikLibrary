@@ -13,13 +13,22 @@ namespace AvikLibrary.Core.Services.ForApi
     public class LoanService : ILoanService
     {
         private readonly AppDbContext _db;
+        private readonly IConfiguration _config;
+        private readonly decimal _finePerDay;
 
-        public LoanService(AppDbContext db)
+        public LoanService(AppDbContext db, IConfiguration config)
         {
             _db = db;
+            _config = config;
+            if (!decimal.TryParse(_config["Fine:PerDay"], out _finePerDay))
+                _finePerDay = 10.00m;
         }
 
-        public async Task<List<GetLoanResponse>> GetAllLoans(int page, int pageSize, int? readerId, bool? overdueOnly)
+        public async Task<List<GetLoanResponse>> GetAllLoans(
+            int page,
+            int pageSize,
+            int? readerId,
+            bool? overdueOnly)
         {
             var query = _db.Loans
                 .Include(l => l.Copy)
@@ -31,13 +40,20 @@ namespace AvikLibrary.Core.Services.ForApi
                 query = query.Where(l => l.ReaderId == readerId.Value);
 
             if (overdueOnly == true)
-                query = query.Where(l => l.ReturnDate == null && l.DueDate < DateTime.UtcNow.Date);
+            {
+                query = query.Where(l =>
+                    l.ReturnDate == null &&
+                    l.DueDate < DateTime.UtcNow.Date);
+            }
 
-            return await query
+            var loans = await query
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(l => MapToResponse(l))
                 .ToListAsync();
+
+            return loans
+                .Select(MapToResponse)
+                .ToList();
         }
 
         public async Task<GetLoanResponse?> GetLoanById(int id)
@@ -56,8 +72,8 @@ namespace AvikLibrary.Core.Services.ForApi
             var copy = await _db.BookCopies.FindAsync(dto.CopyId);
             if (copy == null)
                 throw new ApiException("Экземпляр книги не найден", 404);
-            if (copy.Status != BookCopyStatus.Available)
-                throw new ApiException("Экземпляр книги уже выдан или недоступен", 400);
+            if (copy.Status != BookCopyStatus.Available && copy.Status != BookCopyStatus.Reserved)
+                throw new ApiException("Экземпляр книги недоступен для выдачи", 400);
 
             // Защита от двойной выдачи: у экземпляра не должно быть активной (не возвращённой) выдачи
             var hasActiveLoan = await _db.Loans
@@ -82,7 +98,22 @@ namespace AvikLibrary.Core.Services.ForApi
             };
             _db.Loans.Add(loan);
 
+            var wasReserved = copy.Status == BookCopyStatus.Reserved;
             copy.Status = BookCopyStatus.Loaned;
+
+            // Если экземпляр был зарезервирован этим читателем — закрываем бронь и уменьшаем счётчик
+            if (wasReserved)
+            {
+                var reservation = await _db.BookReservations
+                    .FirstOrDefaultAsync(r => r.CopyId == dto.CopyId && r.ReaderId == dto.ReaderId && !r.IsPickedUp && !r.IsCancelled);
+                if (reservation != null)
+                {
+                    reservation.IsPickedUp = true;
+                    if (reader.ReservationCount > 0)
+                        reader.ReservationCount--;
+                }
+            }
+
             await _db.SaveChangesAsync();
         }
 
@@ -116,7 +147,7 @@ namespace AvikLibrary.Core.Services.ForApi
             await _db.SaveChangesAsync();
         }
 
-        private static decimal? CalculateFine(AvikLibrary.Core.Models.Loan loan)
+        private decimal? CalculateFine(Loan loan)
         {
             if (loan.ReturnDate != null && loan.ReturnDate <= loan.DueDate)
                 return 0;
@@ -129,11 +160,10 @@ namespace AvikLibrary.Core.Services.ForApi
             if (overdueDays <= 0)
                 return 0;
 
-            const decimal finePerDay = 10.00m; // хардкод штрафа за день просрочки (одинаковый для всех книг)
-            return finePerDay * overdueDays;
+            return _finePerDay * overdueDays;
         }
 
-        private static GetLoanResponse MapToResponse(AvikLibrary.Core.Models.Loan l) => new()
+        private GetLoanResponse MapToResponse(Loan l) => new()
         {
             Id = l.Id,
             CopyId = l.CopyId,
@@ -153,12 +183,14 @@ namespace AvikLibrary.Core.Services.ForApi
             BookId = c.BookId,
             InventoryNumber = c.InventoryNumber,
             Status = c.Status,
+            PhysicalCondition = c.PhysicalCondition,
             CreatedAt = c.CreatedAt,
             Book = c.Book != null ? MapBookToResponse(c.Book) : null
         };
 
         private static GetBookResponse MapBookToResponse(Book b) => new()
         {
+            Id = b.Id,
             Isbn = b.Isbn,
             Title = b.Title,
             Description = b.Description,

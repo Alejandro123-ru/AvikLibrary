@@ -21,7 +21,7 @@ namespace AvikLibrary.Api.v1.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] GetBooksRequest request)
         {
-            var books = await _service.GetAllBooks(request.Page, request.PageSize);
+            var books = await _service.GetAllBooks(request.Page, request.PageSize, request.Search);
             return Ok(books);
         }
 
@@ -33,6 +33,7 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "0")]
         public async Task<IActionResult> Create([FromBody] CreateBook dto)
         {
             DtoValidator.ValidateCreateBook(dto);
@@ -41,6 +42,7 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "0")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateBook dto)
         {
             DtoValidator.ValidateUpdateBook(dto);
@@ -49,6 +51,7 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "0")]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteBook(id);

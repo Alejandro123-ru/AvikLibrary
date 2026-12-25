@@ -9,5 +9,7 @@
         public string Publisher { get; set; } = string.Empty;
         public int PublishYear { get; set; } // год публикации книги
         public string? UbcBkb { get; set; } // УДК / ББК
+        public int Quantity { get; set; } = 1; // количество экземпляров (минимум 1)
+        public string PhysicalCondition { get; set; } = "Good"; // Физическое состояние: New / Good / Poor
     }
 }

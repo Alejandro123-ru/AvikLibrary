@@ -9,6 +9,7 @@ namespace AvikLibrary.Core.Services.ForApi.Interfaces
         Task<List<GetBookCopyResponse>> GetAllCopies();
         Task<GetBookCopyResponse?> GetCopyById(int id);
         Task CreateCopy(CreateBookCopy dto);
+        Task CreateCopiesBatch(CreateBookCopiesBatch dto);
         Task UpdateCopyStatus(int id, UpdateBookCopyStatus dto);
         Task DeleteCopy(int id);
     }

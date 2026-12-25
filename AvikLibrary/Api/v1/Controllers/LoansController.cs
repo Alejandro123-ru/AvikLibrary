@@ -36,6 +36,7 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "0")]
         public async Task<IActionResult> Create([FromBody] CreateLoan dto)
         {
             DtoValidator.ValidateCreateLoan(dto);
@@ -44,6 +45,7 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpPost("return")]
+        [Authorize(Roles = "0")]
         public async Task<IActionResult> Return([FromBody] ReturnLoan dto)
         {
             DtoValidator.ValidateReturnLoan(dto);
@@ -52,6 +54,7 @@ namespace AvikLibrary.Api.v1.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "0")]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteLoan(id);

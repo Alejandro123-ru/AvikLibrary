@@ -103,6 +103,10 @@ namespace AvikLibrary.Migrations
                     b.Property<int>("InventoryNumber")
                         .HasColumnType("int");
 
+                    b.Property<string>("PhysicalCondition")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("longtext");

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvikLibrary — Сообщения преподавателей</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container-permaviat" style="display: flex; align-items: center; justify-content: space-between; height: 100%;">
+            <div class="header-logo">
+                <img src="/images/logo.svg" alt="AvikLibrary">
+                <span class="header-title">AvikLibrary</span>
+            </div>
+            <nav class="main-nav" id="mainNav"></nav>
+            <span class="user-info" id="userInfo" style="display: none;"></span>
+            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
+        </div>
+    </header>
+
+    <div class="container-permaviat">
+        <div class="replenishment-header">
+            <h1 class="page-title">Заявки на пополнение библиотеки</h1>
+            <p style="color: #697A70; margin: 0; font-size: 14px;">Заявки преподавателей на приобретение новых книг</p>
+        </div>
+
+        <div id="replenishmentContainer">
+            <div class="empty-state">Загрузка заявок...</div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireLibrarian()) return;
+            initAuthUI();
+
+            const container = document.getElementById('replenishmentContainer');
+
+            async function loadRequests() {
+                container.innerHTML = '<div class="empty-state">Загрузка...</div>';
+
+                try {
+                    const requests = await api.getUsers(); // placeholder - will use replenishment endpoint
+                    // Try the actual replenishment endpoint
+                    let res;
+                    try {
+                        res = await fetch('/api/replenishment-requests', {
+                            headers: {
+                                'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                    } catch (e) {
+                        res = null;
+                    }
+
+                    if (!res || !res.ok) {
+                        container.innerHTML = '<div class="alert alert-info">Эндпоинт заявок будет доступен после настройки бэкенда.</div>';
+                        return;
+                    }
+
+                    const data = await res.json();
+                    const items = data.items || data || [];
+
+                    if (!items || items.length === 0) {
+                        container.innerHTML = '<div class="empty-state">Заявок нет.</div>';
+                        return;
+                    }
+
+                    // Непросмотренные сверху
+                    items.sort((a, b) => (a.isReviewed || false) - (b.isReviewed || false));
+
+                    container.innerHTML = '';
+                    items.forEach(req => {
+                        const card = document.createElement('div');
+                        card.className = 'replenishment-card ' + (req.isReviewed ? 'reviewed' : 'unreviewed');
+                        card.innerHTML = `
+                            <div class="replenishment-card-header">
+                                <div>
+                                    <div class="replenishment-card-title">${escapeHtml(req.title)}</div>
+                                    <div class="replenishment-card-date">${formatDate(req.createdAt)}</div>
+                                </div>
+                                <span class="replenishment-card-status ${req.isReviewed ? 'replenishment-card-status-reviewed' : 'replenishment-card-status-unreviewed'}">
+                                    ${req.isReviewed ? 'Рассмотрено' : 'Не рассмотрено'}
+                                </span>
+                            </div>
+                            ${req.message ? `<div class="replenishment-card-message">${escapeHtml(req.message)}</div>` : ''}
+                            ${!req.isReviewed ? `
+                                <div class="replenishment-card-actions">
+                                    <button type="button" class="btn-primary" onclick="markReviewed(${req.id})">Рассмотрено</button>
+                                </div>
+                            ` : ''}
+                        `;
+                        container.appendChild(card);
+                    });
+                } catch (err) {
+                    container.innerHTML = '<div class="alert alert-error">Ошибка загрузки заявок.</div>';
+                }
+            }
+
+            window.markReviewed = async (id) => {
+                try {
+                    await fetch(`/api/replenishment-requests/${id}/review`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ isReviewed: true })
+                    });
+                    showSuccess('Заявка отмечена как рассмотренная.');
+                    loadRequests();
+                } catch (err) {
+                    showError('Ошибка при обновлении заявки.');
+                }
+            };
+
+            loadRequests();
+        });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

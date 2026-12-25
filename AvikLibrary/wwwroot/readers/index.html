@@ -13,27 +13,17 @@
                 <img src="/images/logo.svg" alt="AvikLibrary">
                 <span class="header-title">AvikLibrary</span>
             </div>
-            <nav class="main-nav">
-                <a href="/index.html">Главная</a>
-                <a href="/books/index.html">Каталог книг</a>
-                <a href="/loans/index.html">Мои выдачи</a>
-                <a href="/profile.html">Личный кабинет</a>
-                <a href="/readers/index.html" class="active">Читатели</a>
-                <a href="/users/index.html">Учётные записи</a>
-                <span class="user-info" style="display: none;"></span>
-                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
-            </nav>
+            <nav class="main-nav" id="mainNav"></nav>
+            <span class="user-info" id="userInfo" style="display: none;"></span>
+            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
     <div class="container-permaviat">
         <h1 class="page-title">Читатели</h1>
-
-        <div style="margin-bottom: 25px;">
-            <a href="#" id="btnCreateReader" class="btn-primary role-librarian-only">+ Создать читателя</a>
+        <div id="readersContainer">
+            <div class="empty-state">Загрузка...</div>
         </div>
-
-        <div id="readersContainer"></div>
     </div>
 
     <script src="/js/api.js"></script>
@@ -42,9 +32,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             if (!requireLibrarian()) return;
-
-            const role = api.getRole();
-            document.body.setAttribute('data-role', role != null ? role : '-1');
+            initAuthUI();
 
             const container = document.getElementById('readersContainer');
 
@@ -62,8 +50,6 @@
                     { key: 'fullName', label: 'ФИО' },
                     { key: 'category', label: 'Категория', format: categoryLabel },
                     { key: 'groupId', label: 'Группа' },
-                    { key: 'phone', label: 'Телефон' },
-                    { key: 'email', label: 'Email' },
                     { key: 'isActive', label: 'Активен', format: v => v ? 'Да' : 'Нет' },
                 ];
 
@@ -75,56 +61,12 @@
                     btn.style.padding = '4px 10px';
                     btn.style.fontSize = '11px';
                     td.appendChild(btn);
-
-                    if (role === 0) {
-                        const btnDel = document.createElement('button');
-                        btnDel.textContent = 'Удалить';
-                        btnDel.className = 'btn-small btn-secondary';
-                        btnDel.style.padding = '4px 8px';
-                        btnDel.style.fontSize = '11px';
-                        btnDel.style.marginLeft = '5px';
-                        btnDel.onclick = async () => {
-                            if (!confirm('Удалить читателя?')) return;
-                            try {
-                                await api.deleteReader(reader.id);
-                                location.reload();
-                            } catch (err) {
-                                showError('Ошибка удаления.');
-                            }
-                        };
-                        td.appendChild(btnDel);
-                    }
                 }
 
                 renderTable('readersContainer', readers, columns, rowActions);
             } catch (err) {
                 container.innerHTML = '<div class="alert alert-error">Ошибка загрузки читателей.</div>';
             }
-
-            document.getElementById('btnCreateReader').addEventListener('click', (e) => {
-                e.preventDefault();
-                const ticket = prompt('Номер читательского билета:');
-                if (!ticket) return;
-                const fullName = prompt('ФИО:');
-                if (!fullName) return;
-                const category = prompt('Категория (student / teacher):', 'student');
-                if (!category) return;
-                const groupId = prompt('ID группы:', '');
-                const phone = prompt('Телефон:', '');
-                const email = prompt('Email:', '');
-
-                api.createReader({
-                    ticketNumber: ticket,
-                    fullName: fullName,
-                    category: category,
-                    groupId: groupId ? parseInt(groupId, 10) : 0,
-                    phone: phone || null,
-                    email: email || null,
-                }).then(() => {
-                    showSuccess('Читатель создан.');
-                    location.reload();
-                }).catch(() => showError('Ошибка создания читателя.'));
-            });
         });
     </script>
 </body>

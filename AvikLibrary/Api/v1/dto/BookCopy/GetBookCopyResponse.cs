@@ -9,6 +9,7 @@ namespace AvikLibrary.Api.v1.dto.BookCopy
         public int BookId { get; set; }
         public int InventoryNumber { get; set; }
         public BookCopyStatus Status { get; set; }
+        public BookCopyCondition PhysicalCondition { get; set; }
         public DateTime CreatedAt { get; set; }
         public GetBookResponse? Book { get; set; }
     }

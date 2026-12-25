@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AvikLibrary — Выдачи</title>
+    <title>AvikLibrary — Выдачи и возвраты</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -13,31 +13,53 @@
                 <img src="/images/logo.svg" alt="AvikLibrary">
                 <span class="header-title">AvikLibrary</span>
             </div>
-            <nav class="main-nav">
-                <a href="/index.html">Главная</a>
-                <a href="/books/index.html">Каталог книг</a>
-                <a href="/loans/index.html" class="active">Мои выдачи</a>
-                <a href="/profile.html">Личный кабинет</a>
-                <a href="/readers/index.html">Читатели</a>
-                <a href="/users/index.html">Учётные записи</a>
-                <span class="user-info" style="display: none;"></span>
-                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
-            </nav>
+            <nav class="main-nav" id="mainNav"></nav>
+            <span class="user-info" id="userInfo" style="display: none;"></span>
+            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
     <div class="container-permaviat">
-        <h1 class="page-title">Выдачи книг</h1>
+        <h1 class="page-title">Выдача и возврат книг</h1>
 
-        <div style="display: flex; gap: 15px; margin-bottom: 25px; align-items: center; flex-wrap: wrap;">
-            <button id="btnActive" class="btn-primary">Активные</button>
-            <button id="btnReturned" class="btn-primary">Возвращённые</button>
-            <button id="btnOverdue" class="btn-primary">Просроченные</button>
-            ${''}
-            <a href="/loans/create.html" class="btn-primary role-librarian-only">+ Оформить выдачу</a>
+        <div class="loan-issue-card">
+            <h3>Оформление новой выдачи</h3>
+            <form id="issueForm">
+                <div class="loan-form-grid">
+                    <div class="loan-reader-search">
+                        <label class="form-group label" style="font-weight:800; text-transform:uppercase; font-size:12px; color:#20342B;">Читатель</label>
+                        <div style="position:relative; width:100%;">
+                            <input type="text" id="readerSearch" class="input-permaviat" placeholder="Введите ФИО или номер билета...">
+                            <div id="readerResults" class="loan-reader-results"></div>
+                            <input type="hidden" id="selectedReaderId">
+                        </div>
+                        <p style="font-size:12px; color:#697A70; margin-top:6px;">Активные выдачи читателя отобразятся ниже</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="issueCopyId">Экземпляр книги (инвентарный номер)</label>
+                        <select id="issueCopyId" name="copyId" class="input-permaviat" required>
+                            <option value="">Выберите экземпляр</option>
+                        </select>
+                        <small style="color:#697A70;">Доступны только экземпляры со статусом "В хранилище" или "Забронирована"</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="issueDueDate">Срок возврата</label>
+                        <input type="date" id="issueDueDate" name="dueDate" class="input-permaviat" required>
+                    </div>
+                </div>
+                <div style="margin-top:20px;">
+                    <button type="submit" class="btn-primary">Оформить выдачу</button>
+                </div>
+            </form>
         </div>
 
-        <div id="loansContainer"></div>
+        <div id="activeLoansSection" style="display:none;">
+            <h3 style="margin-bottom:15px;">Активные выдачи читателя</h3>
+            <div id="activeLoansContainer"></div>
+            <div style="margin-top:15px;">
+                <button type="button" id="btnReturnLoan" class="btn-primary">Принять возврат книги</button>
+            </div>
+        </div>
     </div>
 
     <script src="/js/api.js"></script>
@@ -45,111 +67,203 @@
     <script src="/js/common.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
-            if (!requireAuth()) return;
+            if (!requireLibrarian()) return;
+            initAuthUI();
 
-            const role = api.getRole();
-            document.body.setAttribute('data-role', role != null ? role : '-1');
+            const readerSearch = document.getElementById('readerSearch');
+            const readerResults = document.getElementById('readerResults');
+            const selectedReaderId = document.getElementById('selectedReaderId');
+            const issueCopyId = document.getElementById('issueCopyId');
+            const issueDueDate = document.getElementById('issueDueDate');
+            const issueForm = document.getElementById('issueForm');
+            const activeLoansSection = document.getElementById('activeLoansSection');
+            const activeLoansContainer = document.getElementById('activeLoansContainer');
+            const btnReturnLoan = document.getElementById('btnReturnLoan');
 
-            const container = document.getElementById('loansContainer');
-            const btnActive = document.getElementById('btnActive');
-            const btnReturned = document.getElementById('btnReturned');
-            const btnOverdue = document.getElementById('btnOverdue');
+            let selectedReader = null;
+            let searchTimeout;
 
-            let currentFilter = 'active'; // active | returned | overdue
+            // Установка даты возврата по умолчанию (через 14 дней)
+            const today = new Date();
+            const due = new Date(today);
+            due.setDate(due.getDate() + 14);
+            issueDueDate.value = due.toISOString().split('T')[0];
 
-            async function loadLoans() {
-                container.innerHTML = '<div class="empty-state">Загрузка...</div>';
-
-                const params = { page: 1, pageSize: 50 };
-                if (currentFilter === 'overdue') params.overdueOnly = true;
-                if (role !== 0) {
-                    // Читатель видит только свои выдачи
-                    const userId = api.getUserId();
-                    if (userId) params.readerId = userId; // approximating: we filter by reader if possible
-                }
-
+            // Загружаем доступные экземпляры
+            async function loadAvailableCopies() {
                 try {
-                    const data = await api.getLoans(params);
-                    const loans = data.items || data;
-
-                    if (!loans || loans.length === 0) {
-                        container.innerHTML = '<div class="empty-state">Выдачи не найдены.</div>';
-                        return;
-                    }
-
-                    const columns = [
-                        { key: 'id', label: 'ID' },
-                        { key: 'copyInventoryNumber', label: 'Инв. номер', format: (v, row) => row.copy?.inventoryNumber || '-' },
-                        { key: 'bookTitle', label: 'Книга', format: (v, row) => row.copy?.book?.title || '-' },
-                        { key: 'readerFullName', label: 'Читатель', format: (v, row) => row.reader?.fullName || '-' },
-                        { key: 'loanDate', label: 'Дата выдачи', format: formatDate },
-                        { key: 'dueDate', label: 'Срок возврата', format: formatDate },
-                        { key: 'returnDate', label: 'Возвращено', format: formatDate },
-                        { key: 'fineAmount', label: 'Штраф', format: formatCurrency },
-                    ];
-
-                    function rowActions(loan, td) {
-                        if (loan.returnDate == null && role === 0) {
-                            const btn = document.createElement('a');
-                            btn.href = `/loans/return.html?id=${loan.id}`;
-                            btn.textContent = 'Вернуть';
-                            btn.className = 'btn-small btn-primary';
-                            btn.style.padding = '4px 10px';
-                            btn.style.fontSize = '11px';
-                            td.appendChild(btn);
-                        }
-
-                        if (role === 0) {
-                            const btnDel = document.createElement('button');
-                            btnDel.textContent = 'Удалить';
-                            btnDel.className = 'btn-small btn-secondary';
-                            btnDel.style.padding = '4px 8px';
-                            btnDel.style.fontSize = '11px';
-                            btnDel.style.marginLeft = '5px';
-                            btnDel.onclick = async () => {
-                                if (!confirm('Удалить запись о выдаче?')) return;
-                                try {
-                                    await api.deleteLoan(loan.id);
-                                    loadLoans();
-                                } catch (err) {
-                                    showError('Ошибка удаления.');
-                                }
-                            };
-                            td.appendChild(btnDel);
-                        }
-                    }
-
-                    renderTable('loansContainer', loans, columns, rowActions);
-
-                    // Подсветка просроченных строк
-                    const rows = container.querySelectorAll('tbody tr');
-                    rows.forEach((row, idx) => {
-                        const loan = loans[idx];
-                        if (loan && !loan.returnDate && new Date(loan.dueDate) < new Date()) {
-                            row.style.backgroundColor = '#ffe6e6';
-                        }
+                    const copies = await api.getCopies();
+                    const available = copies.filter(c => c.status === 'Available' || c.status === 'Reserved');
+                    issueCopyId.innerHTML = '<option value="">Выберите экземпляр</option>';
+                    available.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c.id;
+                        opt.textContent = `Инв. №${c.inventoryNumber} — ${c.book?.title || 'Книга'} (${c.status === 'Reserved' ? 'Забронирована' : 'В хранилище'})`;
+                        issueCopyId.appendChild(opt);
                     });
                 } catch (err) {
-                    container.innerHTML = '<div class="alert alert-error">Ошибка загрузки выдач.</div>';
+                    console.error(err);
+                }
+            }
+            loadAvailableCopies();
+
+            readerSearch.addEventListener('input', (e) => {
+                const q = e.target.value.trim();
+                clearTimeout(searchTimeout);
+                if (q.length < 2) {
+                    readerResults.style.display = 'none';
+                    return;
+                }
+                searchTimeout = setTimeout(async () => {
+                    try {
+                        const readers = await api.getReaders();
+                        const filtered = readers.filter(r =>
+                            r.fullName.toLowerCase().includes(q.toLowerCase()) ||
+                            (r.ticketNumber && r.ticketNumber.toLowerCase().includes(q.toLowerCase()))
+                        ).slice(0, 10);
+
+                        readerResults.innerHTML = '';
+                        if (filtered.length === 0) {
+                            readerResults.style.display = 'none';
+                            return;
+                        }
+
+                        filtered.forEach(r => {
+                            const item = document.createElement('div');
+                            item.className = 'loan-reader-result-item';
+                            item.innerHTML = `
+                                <div class="loan-reader-result-info">
+                                    <div class="loan-reader-result-name">${escapeHtml(r.fullName)}</div>
+                                    <div class="loan-reader-result-ticket">Билет: ${escapeHtml(r.ticketNumber)}</div>
+                                </div>
+                            `;
+                            item.onclick = () => {
+                                selectedReader = r;
+                                selectedReaderId.value = r.id;
+                                readerSearch.value = r.fullName;
+                                readerResults.style.display = 'none';
+                                loadActiveLoans(r.id);
+                            };
+                            readerResults.appendChild(item);
+                        });
+                        readerResults.style.display = 'block';
+                    } catch (err) {
+                        readerResults.style.display = 'none';
+                    }
+                }, 400);
+            });
+
+            async function loadActiveLoans(readerId) {
+                try {
+                    const loans = await api.getLoans({ page: 1, pageSize: 50 });
+                    const allLoans = loans.items || loans || [];
+                    const active = allLoans.filter(l => l.readerId == readerId && !l.returnDate);
+
+                    activeLoansContainer.innerHTML = '';
+                    if (active.length === 0) {
+                        activeLoansContainer.innerHTML = '<div class="empty-state">У читателя нет активных выдач.</div>';
+                    } else {
+                        const table = document.createElement('table');
+                        table.className = 'data-table';
+                        table.innerHTML = `
+                            <thead>
+                                <tr>
+                                    <th>Книга</th>
+                                    <th>Экземпляр</th>
+                                    <th>Выдана</th>
+                                    <th>Вернуть до</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${active.map(l => `
+                                    <tr>
+                                        <td>${escapeHtml(l.copy?.book?.title || '-')}</td>
+                                        <td>${l.copy?.inventoryNumber || '-'}</td>
+                                        <td>${formatDate(l.loanDate)}</td>
+                                        <td>${formatDate(l.dueDate)}</td>
+                                        <td>
+                                            <button type="button" class="btn-small btn-primary loan-action-btn" onclick="returnLoan(${l.id})">Вернуть</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        `;
+                        activeLoansContainer.appendChild(table);
+                    }
+                    activeLoansSection.style.display = 'block';
+                } catch (err) {
+                    activeLoansContainer.innerHTML = '<div class="alert alert-error">Ошибка загрузки выдач.</div>';
                 }
             }
 
-            [btnActive, btnReturned, btnOverdue].forEach(btn => {
-                btn.addEventListener('click', () => {
-                    [btnActive, btnReturned, btnOverdue].forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
+            window.returnLoan = async (loanId) => {
+                if (!confirm('Подтвердить возврат книги?')) return;
+                try {
+                    await api.returnLoan({ loanId: loanId, returnDate: new Date().toISOString().split('T')[0] });
+                    showSuccess('Книга возвращена.');
+                    loadActiveLoans(selectedReader.id);
+                } catch (err) {
+                    showError('Ошибка при возврате книги.');
+                }
+            };
 
-                    if (btn === btnActive) currentFilter = 'active';
-                    if (btn === btnReturned) currentFilter = 'returned';
-                    if (btn === btnOverdue) currentFilter = 'overdue';
+            issueForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = issueForm.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                btn.textContent = 'Оформление...';
 
-                    loadLoans();
-                });
+                try {
+                    const copyId = parseInt(issueCopyId.value, 10);
+                    const readerId = parseInt(selectedReaderId.value, 10);
+                    const dueDate = issueDueDate.value;
+
+                    if (!copyId || !readerId || !dueDate) {
+                        showError('Заполните все поля.');
+                        return;
+                    }
+
+                    await api.createLoan({ copyId, readerId, dueDate });
+                    showSuccess('Выдача оформлена.');
+                    issueForm.reset();
+                    issueDueDate.value = due.toISOString().split('T')[0];
+                    loadAvailableCopies();
+                    if (selectedReaderId.value) {
+                        loadActiveLoans(selectedReader.id);
+                    }
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Оформить выдачу';
+                }
             });
 
-            btnActive.classList.add('active');
-            loadLoans();
+            btnReturnLoan.addEventListener('click', () => {
+                const rows = activeLoansContainer.querySelectorAll('tbody tr');
+                if (rows.length === 0) {
+                    showError('Нет активных выдач для возврата.');
+                    return;
+                }
+                // Предлагаем выбрать какую вернуть — для простоты возвращаем первую
+                const firstRow = rows[0];
+                const btn = firstRow.querySelector('button');
+                if (btn) {
+                    const loanId = btn.onclick.toString().match(/\((\d+)/);
+                    if (loanId) {
+                        returnLoan(parseInt(loanId[1]));
+                    }
+                }
+            });
         });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 </body>
 </html>

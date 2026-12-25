@@ -15,4 +15,11 @@ namespace AvikLibrary.Core.Models
         Student = 1,
         Teacher = 2
     }
+
+    public enum BookCopyCondition
+    {
+        New = 0,      // Новая
+        Good = 1,     // Хорошее
+        Poor = 2      // Плохое
+    }
 }

@@ -24,6 +24,7 @@ const API_ENDPOINTS = {
     copiesList: '/api/bookcopies',
     copiesDetail: (id) => `/api/bookcopies/${id}`,
     copiesCreate: '/api/bookcopies',
+    copiesCreateBatch: '/api/bookcopies/batch',
     copiesUpdateStatus: (id) => `/api/bookcopies/${id}/status`,
     copiesDelete: (id) => `/api/bookcopies/${id}`,
 
@@ -206,6 +207,14 @@ class ApiClient {
 
     async createCopy(data) {
         const res = await this._request(API_ENDPOINTS.copiesCreate, {
+            method: 'POST',
+            body: JSON.stringify(data),
+        });
+        return res.json();
+    }
+
+    async createCopiesBatch(data) {
+        const res = await this._request(API_ENDPOINTS.copiesCreateBatch, {
             method: 'POST',
             body: JSON.stringify(data),
         });

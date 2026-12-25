@@ -43,6 +43,15 @@ namespace AvikLibrary.Api.v1.Controllers
             return Ok();
         }
 
+        [HttpPost("batch")]
+        [Authorize(Roles = "0")]
+        public async Task<IActionResult> CreateBatch([FromBody] CreateBookCopiesBatch dto)
+        {
+            DtoValidator.ValidateCreateBookCopiesBatch(dto);
+            await _service.CreateCopiesBatch(dto);
+            return Ok();
+        }
+
         [HttpPut("{id}/status")]
         public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateBookCopyStatus dto)
         {
