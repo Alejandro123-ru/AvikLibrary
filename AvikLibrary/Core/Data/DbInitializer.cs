@@ -9,8 +9,8 @@ namespace AvikLibrary.Core.Data
         public static void Initialize(AppDbContext context)
         {
             context.Database.EnsureCreated();
-
-            context.Database.ExecuteSqlRaw("CALL ClearAllTables();");
+            if (context.Users.Any())
+                context.Database.ExecuteSqlRaw("CALL ClearAllTables();");
 
 
             var authors = new[]

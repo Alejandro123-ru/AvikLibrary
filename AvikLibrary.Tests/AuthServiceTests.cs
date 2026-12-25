@@ -5,7 +5,6 @@ using AvikLibrary.Core.Models;
 using AvikLibrary.Core.Services.ForApi;
 using AvikLibrary.Core.Services.ForApi.Interfaces;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -29,7 +28,7 @@ public class AuthServiceTests : IDisposable
         _config = TestDbContextHelper.CreateTestConfiguration();
         _loggerMock = new Mock<ILogger<AuthService>>();
         _httpContextAccessorMock = new Mock<IHttpContextAccessor>();
-        _service = new AuthService(_context, _tokenServiceMock.Object, _config, _loggerMock.Object, _httpContextAccessorMock.Object);
+        _service = new AuthService(_context, _tokenServiceMock.Object, _loggerMock.Object);
     }
 
     public void Dispose()
