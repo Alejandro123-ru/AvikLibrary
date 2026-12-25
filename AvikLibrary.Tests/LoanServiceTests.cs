@@ -29,7 +29,7 @@ public class LoanServiceTests : IDisposable
 
     #region Seed Data
 
-    private Book SeedBook(string isbn = "978-5-17-118123-4", string title = "Тестовая книга")
+    private Book SeedBook(string isbn = "9785171181234", string title = "Тестовая книга")
     {
         var author = new Author { FullName = "Автор" };
         _context.Authors.Add(author);
@@ -39,9 +39,11 @@ public class LoanServiceTests : IDisposable
         {
             Isbn = isbn,
             Title = title,
+            Description = "Описание",
             AuthorId = author.Id,
             Publisher = "Изд-во",
             PublishYear = 2023,
+            UbcBkb = "УДК 123",
             CreatedAt = DateTime.UtcNow
         };
         _context.Books.Add(book);

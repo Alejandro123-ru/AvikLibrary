@@ -197,7 +197,7 @@ namespace AvikLibrary.Core.Services.ForApi
             if (string.IsNullOrWhiteSpace(condition))
                 throw new ApiException("Физическое состояние не указано", 400);
 
-            var valid = new[] { "New", "Good", "Poor" };
+            var valid = new[] { "New", "Good", "Poor", "Новая", "Хорошее", "Плохое" };
             if (!valid.Contains(condition, StringComparer.OrdinalIgnoreCase))
                 throw new ApiException($"Физическое состояние должно быть одним из: {string.Join(", ", valid)}", 400);
         }

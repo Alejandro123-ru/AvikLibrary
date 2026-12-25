@@ -34,7 +34,7 @@ public class BookServiceTests : IDisposable
         return author;
     }
 
-    private Book SeedBook(Author author, string isbn = "978-5-17-118123-4", string title = "Тестовая книга")
+    private Book SeedBook(Author author, string isbn = "9785171181234", string title = "Тестовая книга")
     {
         var book = new Book
         {
@@ -59,8 +59,8 @@ public class BookServiceTests : IDisposable
     {
         // Arrange
         var author = SeedAuthor();
-        SeedBook(author, "978-5-17-000001-1", "Книга 1");
-        SeedBook(author, "978-5-17-000002-2", "Книга 2");
+        SeedBook(author, "9785170000011", "Книга 1");
+        SeedBook(author, "9785170000022", "Книга 2");
 
         // Act
         var result = await _service.GetAllBooks(1, 10, null);
@@ -77,8 +77,8 @@ public class BookServiceTests : IDisposable
     {
         // Arrange
         var author = SeedAuthor("Иван Иванов");
-        SeedBook(author, "978-5-17-000001-1", "Мастер и Маргарита");
-        SeedBook(author, "978-5-17-000002-2", "Белая гвардия");
+        SeedBook(author, "9785170000011", "Мастер и Маргарита");
+        SeedBook(author, "9785170000022", "Белая гвардия");
 
         // Act
         var result = await _service.GetAllBooks(1, 10, "мастер");
@@ -122,7 +122,7 @@ public class BookServiceTests : IDisposable
         var author = SeedAuthor();
         var dto = new CreateBook
         {
-            Isbn = "978-5-17-999999-9",
+            Isbn = "9785179999999",
             Title = "Новая книга",
             Description = "Описание новой книги",
             AuthorId = author.Id,
@@ -155,7 +155,7 @@ public class BookServiceTests : IDisposable
         var author = SeedAuthor();
         var dto = new CreateBook
         {
-            Isbn = "978-5-17-000000-1",
+            Isbn = "9785170000001",
             Title = "Новая книга",
             AuthorId = author.Id,
             Publisher = "Изд-во",
@@ -180,7 +180,7 @@ public class BookServiceTests : IDisposable
         var author = SeedAuthor();
         var dto = new CreateBook
         {
-            Isbn = "978-5-17-000000-2",
+            Isbn = "9785170000002",
             Title = "Книга",
             AuthorId = author.Id,
             Publisher = "Изд-во",
@@ -203,11 +203,11 @@ public class BookServiceTests : IDisposable
     {
         // Arrange
         var author = SeedAuthor();
-        SeedBook(author, "978-5-17-111111-1", "Существующая книга");
+        SeedBook(author, "9785171111111", "Существующая книга");
 
         var dto = new CreateBook
         {
-            Isbn = "978-5-17-111111-1",
+            Isbn = "9785171111111",
             Title = "Другая книга",
             AuthorId = author.Id,
             Publisher = "Изд-во",
@@ -229,7 +229,7 @@ public class BookServiceTests : IDisposable
         var author = SeedAuthor();
         var dto = new CreateBook
         {
-            Isbn = "978-5-17-000000-0",
+            Isbn = "9785170000000",
             Title = "Книга",
             AuthorId = author.Id,
             Publisher = "Изд-во",
@@ -250,7 +250,7 @@ public class BookServiceTests : IDisposable
         var author = SeedAuthor();
         var dto = new CreateBook
         {
-            Isbn = "978-5-17-000000-0",
+            Isbn = "9785170000000",
             Title = "Книга",
             AuthorId = author.Id,
             Publisher = "Изд-во",
@@ -269,11 +269,11 @@ public class BookServiceTests : IDisposable
     {
         // Arrange
         var author = SeedAuthor();
-        var book = SeedBook(author, "978-5-17-000001-1", "Старое название");
+        var book = SeedBook(author, "9785170000011", "Старое название");
 
         var dto = new UpdateBook
         {
-            Isbn = "978-5-17-000001-1",
+            Isbn = "9785170000011",
             Title = "Новое название",
             Description = "Новое описание",
             AuthorId = author.Id,
@@ -299,7 +299,7 @@ public class BookServiceTests : IDisposable
         var author = SeedAuthor();
         var dto = new UpdateBook
         {
-            Isbn = "978-5-17-000001-1",
+            Isbn = "9785170000011",
             Title = "Книга",
             AuthorId = author.Id,
             Publisher = "Изд-во",

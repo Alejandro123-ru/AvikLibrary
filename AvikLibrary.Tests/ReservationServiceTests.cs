@@ -26,13 +26,13 @@ public class ReservationServiceTests : IDisposable
 
     #region Seed Data
 
-    private Book SeedBook(string isbn = "978-5-17-118123-4")
+    private Book SeedBook(string isbn = "9785171181234")
     {
         var author = new Author { FullName = "Автор" };
         _context.Authors.Add(author);
         _context.SaveChanges();
 
-        var book = new Book { Isbn = isbn, Title = "Книга", AuthorId = author.Id, Publisher = "Изд-во", PublishYear = 2023, CreatedAt = DateTime.UtcNow };
+        var book = new Book { Isbn = isbn, Title = "Книга", Description = "Описание", AuthorId = author.Id, Publisher = "Изд-во", PublishYear = 2023, UbcBkb = "УДК 123", CreatedAt = DateTime.UtcNow };
         _context.Books.Add(book);
         _context.SaveChanges();
         return book;
@@ -179,7 +179,7 @@ public class ReservationServiceTests : IDisposable
         var reader1 = SeedReader("READER-001");
         var reader2 = SeedReader("READER-002");
 
-        // Existing reservation
+        // Existing reservation on an Available copy (simulating reserved state via reservation record)
         var existing = new BookReservation
         {
             CopyId = copy.Id,
@@ -190,7 +190,6 @@ public class ReservationServiceTests : IDisposable
             IsCancelled = false
         };
         _context.BookReservations.Add(existing);
-        copy.Status = BookCopyStatus.Reserved;
         reader1.ReservationCount = 1;
         _context.SaveChanges();
 
