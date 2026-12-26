@@ -11,20 +11,18 @@ namespace AvikLibrary.Core.Services.ForApi
     public class LibraryClient : ILibraryClient
     {
         private readonly HttpClient _httpClient;
-        private readonly IConfiguration _config;
         private readonly ILogger<LibraryClient> _logger;
         private readonly string _masterToken;
 
-        public LibraryClient(HttpClient httpClient, IConfiguration configuration, ILogger<LibraryClient> logger)
+        public LibraryClient(HttpClient httpClient, IConfiguration config, ILogger<LibraryClient> logger)
         {
             _httpClient = httpClient;
-            _config = configuration;
             _logger = logger;
 
-            _masterToken = _config["ExternalApi:MasterToken"]
+            _masterToken = config["ExternalApi:MasterToken"]
                 ?? throw new InvalidOperationException("ExternalApi:MasterToken не задан в конфигурации.");
 
-            var baseUrl = _config["ExternalApi:BaseUrl"];
+            var baseUrl = config["ExternalApi:BaseUrl"];
             if (!string.IsNullOrWhiteSpace(baseUrl))
             {
                 _httpClient.BaseAddress = new Uri(baseUrl.TrimEnd('/'));

@@ -9,6 +9,6 @@
         public BookCopyCondition PhysicalCondition { get; set; } //Физическое состояние: Новая / Хорошее / Плохое
         public DateTime CreatedAt { get; set; }
 
-        public Book Book { get; set; }
+        public Book Book { get; set; } = null!;
     }
 }

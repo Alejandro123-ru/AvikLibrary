@@ -9,32 +9,30 @@ namespace AvikLibrary.Core.Services.ForApi
 {
     public class AiIntegration : IAiIntegration
     {
-        private readonly IConfiguration _configuration;
         private readonly ILogger<AiIntegration> _logger;
 
-        private string _clientId;
-        private string _authUrl;
-        private string _chatUrl;
-        private string _apiKey;
+        private readonly string _clientId;
+        private readonly string _authUrl;
+        private readonly string _chatUrl;
+        private readonly string _apiKey;
 
         private string _token;
         
 
         public AiIntegration(IConfiguration configuration, ILogger<AiIntegration> logger)
         {
-            _configuration = configuration;
             _logger = logger;
             _token = "";
-            _clientId = _configuration["GigaChat:ClientId"] ?? "";
-            _chatUrl = _configuration["GigaChat:ChatUrl"] ?? "";
-            _authUrl = _configuration["GigaChat:AuthUrl"] ?? "";
-            _apiKey = _configuration["GigaChat:ApiKey"] ?? "";
+            _clientId = configuration["GigaChat:ClientId"] ?? "";
+            _chatUrl = configuration["GigaChat:ChatUrl"] ?? "";
+            _authUrl = configuration["GigaChat:AuthUrl"] ?? "";
+            _apiKey = configuration["GigaChat:ApiKey"] ?? "";
         }
 
         public async Task<AiApiResponse> AskGigaChat(string request)
         {
             if (string.IsNullOrEmpty(_token)) await GetToken();
-            AiApiResponse responseMessage = null;
+            AiApiResponse? responseMessage = null;
 
             using (HttpClientHandler handler = new HttpClientHandler())
             {
@@ -109,8 +107,8 @@ namespace AvikLibrary.Core.Services.ForApi
 
         public class ResponseToken
         {
-            public string access_token { get; set; }
-            public string expires_at { get; set; }
+            public string access_token { get; set; } = null!;
+            public string expires_at { get; set; } = null!;
         }
 
     }

@@ -13,14 +13,12 @@ namespace AvikLibrary.Core.Services.ForApi
     public class LoanService : ILoanService
     {
         private readonly AppDbContext _db;
-        private readonly IConfiguration _config;
         private readonly decimal _finePerDay;
 
         public LoanService(AppDbContext db, IConfiguration config)
         {
             _db = db;
-            _config = config;
-            if (!decimal.TryParse(_config["Fine:PerDay"], out _finePerDay))
+            if (!decimal.TryParse(config["Fine:PerDay"], out _finePerDay))
                 _finePerDay = 10.00m;
         }
 
@@ -87,7 +85,7 @@ namespace AvikLibrary.Core.Services.ForApi
             if (!reader.IsActive)
                 throw new ApiException("Читатель неактивен", 400);
 
-            var loan = new AvikLibrary.Core.Models.Loan
+            var loan = new Loan
             {
                 CopyId = dto.CopyId,
                 ReaderId = dto.ReaderId,

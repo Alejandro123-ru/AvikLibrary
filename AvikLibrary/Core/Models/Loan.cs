@@ -10,7 +10,7 @@
         public DateTime? ReturnDate { get; set; }
         public int? LibrarianId { get; set; }
 
-        public BookCopy Copy { get; set; }
-        public Reader Reader { get; set; }
+        public virtual BookCopy Copy { get; set; } = null!;
+        public virtual Reader Reader { get; set; } = null!;
     }
 }
