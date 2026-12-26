@@ -1,6 +1,7 @@
 // ============================================================
 // AvikLibrary — Личный кабинет
 // ============================================================
+(function() {
 
 const ROLE_NAMES = {
     0: 'Библиотекарь',
@@ -17,7 +18,12 @@ const ROLE_LABELS = {
 document.addEventListener('DOMContentLoaded', async () => {
     if (!requireAuth()) return;
 
-    const role = api.getRole();
+    // Навигация, информация о пользователе и выход — через единый initAuthUI
+    initAuthUI();
+
+    // Роль берем из независимой функции getRole() (auth.js), которая читает
+    // токен напрямую из localStorage. api.getRole() — réservesный источник.
+    const role = getRole() ?? api.getRole();
     document.body.setAttribute('data-role', role != null ? role : '-1');
 
     // Подсветка активной вкладки
@@ -28,13 +34,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             link.classList.add('active');
         }
     });
-
-    // Подстановка роли в шапку
-    const userInfoEl = document.querySelector('.user-info');
-    if (userInfoEl && role != null) {
-        userInfoEl.textContent = `Вошли как: ${ROLE_NAMES[role]}`;
-        userInfoEl.style.display = 'inline-block';
-    }
 
     // Подзаголовок в зависимости от роли
     const subtitleEl = document.getElementById('profileSubtitle');
@@ -56,46 +55,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // Показ поля Роли для всех
+    // Показ поля Роли для всех ролей
     const roleField = document.getElementById('profileRole');
     const roleFieldGroup = roleField ? roleField.closest('.profile-field-group') : null;
     if (roleFieldGroup) {
-        roleFieldGroup.style.display = 'flex';
         roleField.textContent = ROLE_LABELS[role] || 'Пользователь';
     }
 
-    // Подстановка ФИО и email (заглушки — бэкенд endpoint'ы добавит позже)
-    const fullNameEl = document.getElementById('profileFullName');
-    const emailEl = document.getElementById('profileEmail');
-    const ticketEl = document.getElementById('profileTicket');
-    const groupValueEl = document.getElementById('profileGroup');
-
-    // Пытаемся получить данные из localStorage, если были сохранены при логине
-    const storedFullName = localStorage.getItem('profile_full_name');
-    const storedEmail = localStorage.getItem('profile_email');
-    const storedTicket = localStorage.getItem('profile_ticket');
-    const storedGroup = localStorage.getItem('profile_group');
-
-    if (fullNameEl) fullNameEl.textContent = storedFullName || 'Иванов Иван Иванович';
-    if (emailEl) emailEl.textContent = storedEmail || 'ivanov@example.com';
-    if (ticketEl) ticketEl.textContent = storedTicket || 'R-0001';
-    if (groupValueEl) groupValueEl.textContent = storedGroup || 'ИС-21';
-
-    // Статистика в зависимости от роли
-    const statsGrid = document.getElementById('profileStatsGrid');
-    if (statsGrid) {
-        statsGrid.innerHTML = buildStatsHtml(role);
-    }
-
-    // Текущие аренды (только для студента и преподавателя)
-    const rentalsSection = document.getElementById('profileRentals');
-    if (rentalsSection) {
-        if (role === 1 || role === 2) {
-            rentalsSection.style.display = 'block';
-            initRentalsTable(role);
-        } else {
-            rentalsSection.style.display = 'none';
-        }
+    // Загружаем профиль из API
+    try {
+        const profile = await api.getProfile();
+        renderProfile(profile, role);
+    } catch (err) {
+        console.error('Не удалось загрузить профиль:', err);
+        showError('Не удалось загрузить данные профиля.');
     }
 
     // Поиск по аренде
@@ -117,27 +90,60 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-function buildStatsHtml(role) {
+function renderProfile(profile, role) {
+    // === Данные пользователя ===
+    const fullNameEl = document.getElementById('profileFullName');
+    const emailEl = document.getElementById('profileEmail');
+    const ticketEl = document.getElementById('profileTicket');
+    const groupValueEl = document.getElementById('profileGroup');
+    const roleValueEl = document.getElementById('profileRole');
+
+    if (fullNameEl) fullNameEl.textContent = profile.fullName || '-';
+    if (emailEl) emailEl.textContent = profile.email || '-';
+    if (ticketEl) ticketEl.textContent = profile.ticketNumber || '-';
+    if (groupValueEl) groupValueEl.textContent = profile.groupName || '-';
+    if (roleValueEl) roleValueEl.textContent = profile.roleName || ROLE_LABELS[role] || 'Пользователь';
+
+    // === Статистика ===
+    const statsGrid = document.getElementById('profileStatsGrid');
+    if (statsGrid) {
+        statsGrid.innerHTML = buildStatsHtml(profile, role);
+    }
+
+    // === Текущие аренды (только для студента и преподавателя) ===
+    const rentalsSection = document.getElementById('profileRentals');
+    if (rentalsSection) {
+        if (role === 1 || role === 2) {
+            rentalsSection.style.display = 'block';
+            initRentalsTable(profile.activeLoans || []);
+        } else {
+            rentalsSection.style.display = 'none';
+        }
+    }
+}
+
+function buildStatsHtml(profile, role) {
     const cards = [];
+    const stats = profile?.statistics || {};
 
     if (role === 0) {
         // Библиотекарь
         cards.push({
-            number: '18',
+            number: stats.requestsReviewedTotal ?? 0,
             label: 'заявок рассмотрено за всё время',
         });
     } else {
         // Студент или преподаватель
         cards.push({
-            number: '24',
-            label: 'книги взято за всё время',
+            number: stats.booksTakenTotal ?? 0,
+            label: 'книг взято за всё время',
         });
         cards.push({
-            number: '2',
-            label: 'книги возвращено с опозданием',
+            number: stats.booksOverdueTotal ?? 0,
+            label: 'книг возвращено с опозданием',
         });
         cards.push({
-            number: 'Информатика',
+            number: stats.popularDiscipline || 'Нет данных',
             label: 'самая популярная дисциплина',
             isText: true,
         });
@@ -146,7 +152,7 @@ function buildStatsHtml(role) {
     if (role === 2) {
         // Преподаватель дополнительно
         cards.push({
-            number: '6',
+            number: stats.requestsCreatedTotal ?? 0,
             label: 'заявок создано за всё время',
         });
     }
@@ -159,61 +165,50 @@ function buildStatsHtml(role) {
     `).join('');
 }
 
-function initRentalsTable(role) {
+function initRentalsTable(loans) {
     const tableBody = document.getElementById('profileRentalsTableBody');
     if (!tableBody) return;
 
-    // Заглушка данных — те же для студента и преподавателя (как в Figma)
-    const rentals = [
-        {
-            title: 'Мастер и Маргарита',
-            author: 'Михаил Булгаков',
-            taken: '03.05.2025',
-            due: '20.05.2025',
-            status: 'active',
-            statusText: 'Осталось 5 дней',
-        },
-        {
-            title: 'Чистый код',
-            author: 'Роберт Мартин',
-            taken: '20.04.2025',
-            due: '10.05.2025',
-            status: 'overdue',
-            statusText: 'Пени 250 ₽',
-        },
-        {
-            title: 'Алгоритмы: построение и анализ',
-            author: 'Томас Кормен и др.',
-            taken: '28.04.2025',
-            due: '25.05.2025',
-            status: 'active',
-            statusText: 'Осталось 10 дней',
-        },
-        {
-            title: 'История России',
-            author: 'Александр Орлов и др.',
-            taken: '08.05.2025',
-            due: '01.06.2025',
-            status: 'active',
-            statusText: 'Осталось 17 дней',
-        },
-    ];
+    if (!loans || loans.length === 0) {
+        tableBody.innerHTML = '<div class="empty-state">У вас нет текущих аренд.</div>';
+        return;
+    }
 
-    tableBody.innerHTML = rentals.map(r => `
-        <div class="profile-rental-row">
-            <div class="profile-rental-book-info">
-                <p class="profile-rental-book-title">${escapeHtml(r.title)}</p>
-                <p class="profile-rental-book-author">${escapeHtml(r.author)}</p>
+    tableBody.innerHTML = loans.map(r => {
+        const isOverdue = r.status === 'overdue';
+        const statusText = isOverdue
+            ? `Просрочено (было до ${formatDate(r.dueDate)})`
+            : `Возврат до ${formatDate(r.dueDate)}`;
+        return `
+            <div class="profile-rental-row">
+                <div class="profile-rental-book-info">
+                    <p class="profile-rental-book-title">${escapeHtml(r.bookTitle)}</p>
+                    <p class="profile-rental-book-author">Инв. № ${escapeHtml(r.inventoryNumber)}</p>
+                </div>
+                <p class="profile-rental-taken">${formatDate(r.loanDate)}</p>
+                <p class="profile-rental-due">${formatDate(r.dueDate)}</p>
+                <div class="profile-rental-status">
+                    <span class="profile-status-chip ${isOverdue ? 'profile-status-chip-overdue' : 'profile-status-chip-active'}">
+                        ${statusText}
+                    </span>
+                </div>
             </div>
-            <p class="profile-rental-taken">${r.taken}</p>
-            <p class="profile-rental-due">${r.due}</p>
-            <div class="profile-rental-status">
-                <span class="profile-status-chip ${r.status === 'active' ? 'profile-status-chip-active' : 'profile-status-chip-overdue'}">
-                    ${r.statusText}
-                </span>
-            </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return '-';
+    try {
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('ru-RU', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+        });
+    } catch (e) {
+        return dateStr;
+    }
 }
 
 function escapeHtml(text) {
@@ -222,3 +217,5 @@ function escapeHtml(text) {
     div.textContent = text;
     return div.innerHTML;
 }
+
+})();

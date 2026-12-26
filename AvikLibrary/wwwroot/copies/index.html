@@ -13,16 +13,7 @@
                 <img src="/images/logo.svg" alt="AvikLibrary">
                 <span class="header-title">AvikLibrary</span>
             </div>
-            <nav class="main-nav">
-                <a href="/index.html">Главная</a>
-                <a href="/books/index.html">Каталог книг</a>
-                <a href="/loans/index.html">Мои выдачи</a>
-                <a href="/profile.html">Личный кабинет</a>
-                <a href="/readers/index.html">Читатели</a>
-                <a href="/users/index.html">Учётные записи</a>
-                <span class="user-info" style="display: none;"></span>
-                <a href="#" class="btn-logout" style="display: none;">Выйти</a>
-            </nav>
+            <nav class="main-nav" id="mainNav"></nav>
         </div>
     </header>
 
@@ -42,6 +33,9 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             if (!requireLibrarian()) return;
+
+            // Навигация, информация о пользователе и выход — через единый initAuthUI
+            initAuthUI();
 
             const role = api.getRole();
             document.body.setAttribute('data-role', role != null ? role : '-1');

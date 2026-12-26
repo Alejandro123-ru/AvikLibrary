@@ -26,9 +26,19 @@ namespace AvikLibrary.Core.Services.ForApi
             if (copy.Status != BookCopyStatus.Available)
                 throw new ApiException("Экземпляр книги недоступен для бронирования", 400);
 
-            var reader = await _db.Readers.FindAsync(dto.ReaderId);
-            if (reader == null)
-                throw new ApiException("Читатель не найден", 404);
+            // dto.ReaderId приходит с фронтенда как Users.Id (из claim nameid JWT-токена),
+            // а не как Id из таблицы Readers. Эти таблицы имеют разные первичные ключи,
+            // поэтому прямой поиск Readers.FindAsync(dto.ReaderId) не находит запись и
+            // бронирование падал с 404 "Читатель не найден".
+            //
+            // Исправление: ищем пользователя по Users.Id, а затем берём связанного читателя
+            // через навигационное свойство User.Reader.
+            var user = await _db.Users
+                .Include(u => u.Reader)
+                .FirstOrDefaultAsync(u => u.Id == dto.ReaderId)
+                ?? throw new ApiException("Читатель не найден", 404);
+            Reader reader = user.Reader
+                ?? throw new ApiException("Читатель не найден", 404);
             if (!reader.IsActive)
                 throw new ApiException("Читатель неактивен", 400);
 

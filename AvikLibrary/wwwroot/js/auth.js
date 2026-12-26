@@ -12,16 +12,26 @@ function isAuthenticated() {
     return !!localStorage.getItem('access_token');
 }
 
-function getRole() {
+function decodeToken() {
+    const token = localStorage.getItem('access_token');
+    if (!token) return null;
     try {
-        const token = localStorage.getItem('access_token');
-        if (!token) return null;
         const payload = token.split('.')[1];
-        const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-        return decoded.role != null ? parseInt(decoded.role, 10) : null;
+        return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
     } catch (e) {
         return null;
     }
+}
+
+function getRole() {
+    const decoded = decodeToken();
+    if (!decoded) return null;
+    // Поддерживаем разные имена claim-а роли, которые присылает ASP.NET Core
+    const role =
+        decoded.role ||
+        decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+        decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role'];
+    return role != null ? parseInt(role, 10) : null;
 }
 
 function getRoleName() {
@@ -30,18 +40,17 @@ function getRoleName() {
 }
 
 function getUserId() {
-    try {
-        const token = localStorage.getItem('access_token');
-        if (!token) return null;
-        const payload = token.split('.')[1];
-        const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-        return decoded.nameid || decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || null;
-    } catch (e) {
-        return null;
-    }
+    const decoded = decodeToken();
+    if (!decoded) return null;
+    return (
+        decoded.nameid ||
+        decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ||
+        null
+    );
 }
 
 function requireAuth() {
+    const token = localStorage.getItem('access_token');
     if (!isAuthenticated()) {
         window.location.href = '/auth/login.html';
         return false;
@@ -91,7 +100,9 @@ function showError(message) {
     alert.className = 'alert alert-error';
     alert.textContent = message;
 
-    const container = document.querySelector('.container-permaviat') || document.body;
+    // Вставляем во второй .container-permaviat (основной контент), а не в header с навигацией
+    const containers = document.querySelectorAll('.container-permaviat');
+    const container = containers.length > 1 ? containers[1] : (containers[0] || document.body);
     container.insertBefore(alert, container.firstChild);
 
     setTimeout(() => alert.remove(), 5000);
@@ -105,7 +116,9 @@ function showSuccess(message) {
     alert.className = 'alert alert-success';
     alert.textContent = message;
 
-    const container = document.querySelector('.container-permaviat') || document.body;
+    // Вставляем во второй .container-permaviat (основной контент), а не в header с навигацией
+    const containers = document.querySelectorAll('.container-permaviat');
+    const container = containers.length > 1 ? containers[1] : (containers[0] || document.body);
     container.insertBefore(alert, container.firstChild);
 
     setTimeout(() => alert.remove(), 5000);
@@ -116,11 +129,11 @@ function showSuccess(message) {
  * role: 0 = библиотекарь, 1 = студент, 2 = преподаватель, null = гость
  */
 function buildNavigationHtml(role, currentPath) {
-    const isGuest = !role && role !== 0;
+    const isGuest = role == null;
 
     const baseLinks = [
-        { href: '/index.html', text: 'Главная (книги)' },
-        { href: '/profile.html', text: 'Личный кабинет' },
+        { href: '/index.html', text: 'Главная (книги)', always: true },
+        { href: '/profile.html', text: 'Личный кабинет', always: true },
     ];
 
     const roleLinks = {
@@ -134,35 +147,35 @@ function buildNavigationHtml(role, currentPath) {
         ],
     };
 
-    const guestLinks = [
-        { href: '/auth/login.html', text: 'Войти' },
-    ];
+    const guestLinks = [];
 
     const links = [];
-    baseLinks.forEach(l => links.push({ ...l, always: true }));
-
-    if (role !== null && role !== undefined) {
-        const rLinks = roleLinks[role] || [];
-        rLinks.forEach(l => links.push({ ...l, role }));
-    }
 
     if (isGuest) {
-        guestLinks.forEach(l => links.push({ ...l, guest: true }));
+        // Гость не видит навигации (доступ только к странице входа)
+    } else {
+        baseLinks.forEach((l) => links.push({ ...l, always: true }));
+
+        const rLinks = roleLinks[role] || [];
+        rLinks.forEach((l) => links.push({ ...l, role }));
+
+        // Кнопка выхода — всегда для авторизованных, удаляет токены
+        links.push({ href: '#', text: 'Выйти', logout: true, always: true });
     }
 
     return links
-        .filter(l => {
+        .filter((l) => {
             if (l.always) return true;
             if (l.guest && isGuest) return true;
             if (l.role !== undefined && role === l.role) return true;
             return false;
         })
-        .map(
-            l =>
-                `<a href="${l.href}"${
-                    l.href === currentPath ? ' class="active"' : ''
-                }>${l.text}</a>`
-        )
+        .map((l) => {
+            let cls = '';
+            if (l.href === currentPath) cls = ' class="active"';
+            if (l.logout) cls = ' class="btn-logout nav-logout"';
+            return `<a href="${l.href}"${cls}>${l.text}</a>`;
+        })
         .join('');
 }
 
@@ -186,25 +199,13 @@ function initAuthUI() {
 
     initNav(role, currentPath);
 
-    const userInfoEl = document.querySelector('.user-info');
-    const btnLogoutEl = document.querySelector('.btn-logout');
-
-    if (token && role != null) {
-        if (userInfoEl) {
-            userInfoEl.textContent = 'Вошли как: ' + getRoleName();
-            userInfoEl.style.display = 'inline-block';
-        }
-        if (btnLogoutEl) {
-            btnLogoutEl.style.display = 'inline-block';
-            btnLogoutEl.onclick = (e) => {
-                e.preventDefault();
-                logout(btnLogoutEl);
-            };
-        }
-    } else {
-        if (userInfoEl) userInfoEl.style.display = 'none';
-        if (btnLogoutEl) btnLogoutEl.style.display = 'none';
-    }
+    // Выход: обрабатываем клик по кнопке «Выйти» в навигационном меню
+    document.querySelectorAll('.btn-logout').forEach((el) => {
+        el.onclick = (e) => {
+            e.preventDefault();
+            logout(el);
+        };
+    });
 
     const protectedPaths = [
         '/index.html',

@@ -14,8 +14,6 @@
                 <span class="header-title">AvikLibrary</span>
             </div>
             <nav class="main-nav" id="mainNav"></nav>
-            <span class="user-info" id="userInfo" style="display: none;"></span>
-            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
@@ -70,20 +68,7 @@
                 myRequestsContainer.innerHTML = '<div class="empty-state">Загрузка...</div>';
 
                 try {
-                    const res = await fetch('/api/replenishment-requests', {
-                        headers: {
-                            'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
-                            'Content-Type': 'application/json'
-                        }
-                    });
-
-                    if (!res.ok) {
-                        myRequestsContainer.innerHTML = '<div class="alert alert-info">Эндпоинт заявок будет доступен после настройки бэкенда.</div>';
-                        return;
-                    }
-
-                    const data = await res.json();
-                    const items = data.items || data || [];
+                    const items = await api.getReplenishmentRequests();
 
                     // Фильтруем только свои заявки (если API не фильтрует автоматически)
                     const userId = api.getUserId();
@@ -126,19 +111,10 @@
                 btn.textContent = 'Отправка...';
 
                 try {
-                    const res = await fetch('/api/replenishment-requests', {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            title: document.getElementById('reqTitle').value.trim(),
-                            message: document.getElementById('reqMessage').value.trim() || null
-                        })
+                    await api.createReplenishmentRequest({
+                        title: document.getElementById('reqTitle').value.trim(),
+                        message: document.getElementById('reqMessage').value.trim() || null
                     });
-
-                    if (!res.ok) throw new Error('Ошибка отправки');
 
                     showSuccess('Заявка отправлена.');
                     form.reset();

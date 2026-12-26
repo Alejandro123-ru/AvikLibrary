@@ -14,8 +14,6 @@
                 <span class="header-title">AvikLibrary</span>
             </div>
             <nav class="main-nav" id="mainNav"></nav>
-            <span class="user-info" id="userInfo" style="display: none;"></span>
-            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
@@ -56,9 +54,6 @@
         <div id="activeLoansSection" style="display:none;">
             <h3 style="margin-bottom:15px;">Активные выдачи читателя</h3>
             <div id="activeLoansContainer"></div>
-            <div style="margin-top:15px;">
-                <button type="button" id="btnReturnLoan" class="btn-primary">Принять возврат книги</button>
-            </div>
         </div>
     </div>
 
@@ -78,10 +73,13 @@
             const issueForm = document.getElementById('issueForm');
             const activeLoansSection = document.getElementById('activeLoansSection');
             const activeLoansContainer = document.getElementById('activeLoansContainer');
-            const btnReturnLoan = document.getElementById('btnReturnLoan');
 
             let selectedReader = null;
             let searchTimeout;
+            let preselectCopyId = null;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            preselectCopyId = urlParams.get('copyId');
 
             // Установка даты возврата по умолчанию (через 14 дней)
             const today = new Date();
@@ -106,6 +104,10 @@
                 }
             }
             loadAvailableCopies();
+
+            if (preselectCopyId) {
+                issueCopyId.value = preselectCopyId;
+            }
 
             readerSearch.addEventListener('input', (e) => {
                 const q = e.target.value.trim();
@@ -237,23 +239,6 @@
                 } finally {
                     btn.disabled = false;
                     btn.textContent = 'Оформить выдачу';
-                }
-            });
-
-            btnReturnLoan.addEventListener('click', () => {
-                const rows = activeLoansContainer.querySelectorAll('tbody tr');
-                if (rows.length === 0) {
-                    showError('Нет активных выдач для возврата.');
-                    return;
-                }
-                // Предлагаем выбрать какую вернуть — для простоты возвращаем первую
-                const firstRow = rows[0];
-                const btn = firstRow.querySelector('button');
-                if (btn) {
-                    const loanId = btn.onclick.toString().match(/\((\d+)/);
-                    if (loanId) {
-                        returnLoan(parseInt(loanId[1]));
-                    }
                 }
             });
         });

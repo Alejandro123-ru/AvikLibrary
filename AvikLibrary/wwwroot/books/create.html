@@ -51,6 +51,7 @@
         /* ===== Блок поиска книги в каталоге ===== */
         .catalog-search-section {
             margin-bottom: 25px;
+            position: relative;
         }
         .catalog-search-label {
             display: block;
@@ -80,8 +81,11 @@
             left: 12px;
             top: 50%;
             transform: translateY(-50%);
-            font-size: 17px;
-            color: #265640;
+            display: block;
+            width: 20px;
+            height: 20px;
+            color: #697A70;
+            object-fit: contain;
         }
         .catalog-search-clear {
             position: absolute;
@@ -258,8 +262,11 @@
             left: 12px;
             top: 50%;
             transform: translateY(-50%);
-            font-size: 17px;
-            color: #265640;
+            display: block;
+            width: 20px;
+            height: 20px;
+            color: #697A70;
+            object-fit: contain;
         }
         .author-suggestions {
             position: absolute;
@@ -316,6 +323,10 @@
             width: 14px;
             height: 14px;
             flex-shrink: 0;
+        }
+
+        .new-author-fields {
+            margin-top: 10px;
         }
 
         /* ===== Параметры экземпляров ===== */
@@ -489,15 +500,13 @@
                 <span class="header-title">AvikLibrary</span>
             </div>
             <nav class="main-nav" id="mainNav"></nav>
-            <span class="user-info" id="userInfo" style="display: none;"></span>
-            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
     <div class="container-permaviat">
         <h1 class="page-title">Добавить книгу</h1>
 
-        <div class="form-card">
+        <div class="form-card" style="max-width: none; width: 100%;">
             <form id="bookForm" novalidate>
 
                 <!-- Способ добавления -->
@@ -508,8 +517,8 @@
                     </div>
                     <div class="mode-toggle">
                         <span class="mode-toggle-label">Добавить новую</span>
-                        <div class="mode-switch" id="modeSwitch" role="switch" aria-checked="true">
-                            <div class="mode-switch-thumb"></div>
+                        <div class="mode-switch active" id="modeSwitch" role="switch" aria-checked="true" style="background: #265640;">
+                            <div class="mode-switch-thumb" style="left: 18px;"></div>
                         </div>
                     </div>
                 </div>
@@ -539,11 +548,19 @@
 
                     <!-- Поиск автора -->
                     <div class="field-search-wrap">
-                        <label class="field-label">Автор *</label>
+                        <label class="field-label" for="authorSearch">Автор *</label>
                         <input type="text" id="authorSearch" class="field-search-input" placeholder="Булгаков">
-                        <span class="field-search-icon">🔍</span>
+                        <img src="/images/ic_search.png" class="field-search-icon" alt="Поиск автора">
                         <div id="authorSuggestions" class="author-suggestions"></div>
                         <input type="hidden" id="authorId" value="">
+                    </div>
+
+                    <!-- Тумблер: новый автор не из БД (писать имя в поле автора выше) -->
+                    <div style="display: flex; align-items: center; gap: 12px; margin-top: 10px;">
+                        <span class="mode-toggle-label">Этот автор не зарегистрирован в библиотеке</span>
+                        <div class="mode-switch" id="newAuthorToggle" role="switch" aria-checked="false">
+                            <div class="mode-switch-thumb"></div>
+                        </div>
                     </div>
 
                     <!-- Издательские сведения -->
@@ -571,7 +588,7 @@
                     <label class="catalog-search-label">Поиск книги в каталоге</label>
                     <div class="catalog-search-wrap">
                         <input type="text" id="bookSearch" class="catalog-search-input" placeholder="Начните вводить название или описание...">
-                        <span class="catalog-search-icon">🔍</span>
+                        <img src="/images/ic_search.png" class="catalog-search-icon" alt="Поиск">
                         <button type="button" id="bookSearchClear" class="catalog-search-clear">×</button>
                     </div>
                     <div id="bookSearchDropdown" class="catalog-dropdown"></div>
@@ -660,6 +677,11 @@
             const publishYearInput = document.getElementById('publishYear');
             const ubcBkbInput = document.getElementById('ubcBkb');
 
+            // Новый автор (не из БД)
+            const newAuthorToggle = document.getElementById('newAuthorToggle');
+            const newAuthorThumb = newAuthorToggle.querySelector('.mode-switch-thumb');
+            let isNewAuthorMode = false;
+
             // Параметры экземпляров
             const quantityValueEl = document.getElementById('quantityValue');
             const conditionSelect = document.getElementById('physicalCondition');
@@ -686,6 +708,21 @@
 
                 updateSubmitButton();
                 updateHint();
+            });
+
+            // Переключатель: новый автор не из БД (писать имя в поле автора выше)
+            newAuthorToggle.addEventListener('click', () => {
+                isNewAuthorMode = !isNewAuthorMode;
+                newAuthorToggle.classList.toggle('active', isNewAuthorMode);
+                newAuthorThumb.style.left = isNewAuthorMode ? '18px' : '3px';
+                newAuthorToggle.style.background = isNewAuthorMode ? '#265640' : '#77867B';
+
+                authorSuggestions.style.display = 'none';
+                selectedAuthorId = 0;
+                authorIdInput.value = '';
+                authorSearchInput.value = '';
+
+                updateSubmitButton();
             });
 
             // ---- Режим из каталога: поиск книг ----
@@ -718,26 +755,6 @@
                             <div class="catalog-dropdown-count">Найдено: ${books.length}</div>
                         `;
                         bookSearchDropdown.appendChild(header);
-
-                        // Первый пункт — "+ Сохранить как новую"
-                        const newItem = document.createElement('div');
-                        newItem.className = 'catalog-dropdown-item new-item';
-                        newItem.innerHTML = `
-                            <div class="book-icon">📖</div>
-                            <div class="catalog-dropdown-data">
-                                <div class="catalog-dropdown-title-text">+ Сохранить как новую</div>
-                                <div class="catalog-dropdown-subtitle">Создать новую книгу с указанными параметрами</div>
-                            </div>
-                            <div class="catalog-dropdown-arrow">▸</div>
-                        `;
-                        newItem.onclick = () => {
-                            bookSearchInput.value = '';
-                            bookSearchDropdown.style.display = 'none';
-                            bookSearchClear.style.display = 'none';
-                            selectedBook = null;
-                            updateSubmitButton();
-                        };
-                        bookSearchDropdown.appendChild(newItem);
 
                         // Существующие книги
                         books.forEach(book => {
@@ -793,6 +810,14 @@
 
                 if (q.length < 1) {
                     authorSuggestions.style.display = 'none';
+                    selectedAuthorId = 0;
+                    authorIdInput.value = '';
+                    updateSubmitButton();
+                    return;
+                }
+
+                // Если включен режим нового автора — не выполняем поиск, просто валидируем
+                if (isNewAuthorMode) {
                     selectedAuthorId = 0;
                     authorIdInput.value = '';
                     updateSubmitButton();
@@ -888,11 +913,16 @@
                 if (isNewCardMode) {
                     const isbn = isbnInput.value.trim();
                     const title = titleInput.value.trim();
-                    const authorId = parseInt(authorIdInput.value, 10) || 0;
                     const publisher = publisherInput.value.trim();
                     const publishYear = publishYearInput.value.trim();
 
-                    valid = isbn && title && authorId > 0 && publisher && publishYear;
+                    if (isNewAuthorMode) {
+                        const authorName = authorSearchInput.value.trim();
+                        valid = isbn && title && authorName && publisher && publishYear;
+                    } else {
+                        const authorId = parseInt(authorIdInput.value, 10) || 0;
+                        valid = isbn && title && authorId > 0 && publisher && publishYear;
+                    }
                 } else {
                     valid = selectedBook !== null;
                 }
@@ -942,12 +972,14 @@
                             isbn: isbnInput.value.trim(),
                             title: titleInput.value.trim(),
                             description: descriptionInput.value.trim() || null,
-                            authorId: parseInt(authorIdInput.value, 10),
                             publisher: publisherInput.value.trim(),
                             publishYear: parseInt(publishYearInput.value, 10),
                             ubcBkb: ubcBkbInput.value.trim() || null,
                             quantity: quantity,
-                            physicalCondition: conditionSelect.value
+                            physicalCondition: conditionSelect.value,
+                            ...(isNewAuthorMode
+                                ? { authorName: authorSearchInput.value.trim() }
+                                : { authorId: parseInt(authorIdInput.value, 10) })
                         };
 
                         await api.createBook(bookData);
@@ -961,8 +993,6 @@
                         });
                         showSuccess(`${quantity} экземпляр(ов) добавлено к книге "${selectedBook.title}".`);
                     }
-
-                    window.location.href = '/index.html';
                 } catch (err) {
                     console.error(err);
                     showError('Ошибка при создании книги и экземпляров.');

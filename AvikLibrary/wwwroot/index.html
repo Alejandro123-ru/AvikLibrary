@@ -14,8 +14,6 @@
                 <span class="header-title">AvikLibrary</span>
             </div>
             <nav class="main-nav" id="mainNav"></nav>
-            <span class="user-info" id="userInfo" style="display: none;"></span>
-            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
@@ -25,11 +23,10 @@
                 <h1 class="page-title">Каталог книг</h1>
                 <p style="color: #697A70; margin: 0; font-size: 14px;">Поиск и просмотр книг библиотеки</p>
             </div>
-            <a href="/books/create.html" class="btn-primary role-librarian-only">+ Добавить книгу</a>
         </div>
 
         <div class="books-search-box" style="margin-bottom: 25px;">
-            <span class="books-search-icon">⌕</span>
+            <img src="/images/ic_search.png" class="books-search-icon" alt="Поиск">
             <input type="text" id="bookSearchInput" class="books-search-input" placeholder="Поиск по названию, автору, описанию...">
         </div>
 
@@ -45,29 +42,8 @@
         document.addEventListener('DOMContentLoaded', async () => {
             if (!requireAuth()) return;
 
-            const role = api.getRole();
-            document.body.setAttribute('data-role', role != null ? role : '-1');
-
-            // Настройка навигации по ролям
-            setupNavigation(role);
-
-            // Информация о пользователе
-            const userInfoEl = document.getElementById('userInfo');
-            const btnLogoutEl = document.getElementById('btnLogout');
-            if (userInfoEl && role != null) {
-                userInfoEl.textContent = 'Вошли как: ' + (role === 0 ? 'Библиотекарь' : role === 1 ? 'Студент' : 'Преподаватель');
-                userInfoEl.style.display = 'inline-block';
-            }
-            if (btnLogoutEl) {
-                btnLogoutEl.style.display = 'inline-block';
-                btnLogoutEl.onclick = (e) => { e.preventDefault(); logout(); };
-            }
-
-            // Скрываем кнопку "Добавить книгу" для не-библиотекарей
-            const addBtn = document.querySelector('a[href="/books/create.html"]');
-            if (addBtn && role !== 0) {
-                addBtn.style.display = 'none';
-            }
+            // Навигация, информация о пользователе и выход — через единый initAuthUI
+            initAuthUI();
 
             // Поиск книг
             const searchInput = document.getElementById('bookSearchInput');
@@ -125,44 +101,6 @@
 
             loadBooks();
         });
-
-        function setupNavigation(role) {
-            const nav = document.getElementById('mainNav');
-            if (!nav) return;
-
-            const links = [
-                { href: '/index.html', text: 'Главная (книги)', always: true },
-                { href: '/profile.html', text: 'Личный кабинет', always: true },
-                { href: '/auth/login.html', text: 'Войти', guest: true }
-            ];
-
-            if (role === 0) {
-                // Библиотекарь
-                links.splice(2, 0, { href: '/books/create.html', text: 'Добавить книгу', role: 0 });
-                links.splice(3, 0, { href: '/loans/index.html', text: 'Выдачи и возвраты', role: 0 });
-                links.splice(4, 0, { href: '/replenishment/index.html', text: 'Сообщения преподавателей', role: 0 });
-            } else if (role === 2) {
-                // Преподаватель
-                links.splice(2, 0, { href: '/replenishment/create.html', text: 'Мои заявки', role: 2 });
-            }
-
-            // Строка ролей: 0=библиотекарь, 1=студент, 2=преподаватель
-            const html = links.filter(l => {
-                if (l.always) return true;
-                if (l.guest && !localStorage.getItem('access_token')) return true;
-                if (l.role !== undefined && role === l.role) return true;
-                return false;
-            }).map(l => `<a href="${l.href}"${l.href === window.location.pathname ? ' class="active"' : ''}>${l.text}</a>`).join('');
-
-            nav.innerHTML = html;
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
     </script>
 </body>
 </html>

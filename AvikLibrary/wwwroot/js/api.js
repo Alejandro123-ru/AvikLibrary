@@ -35,6 +35,9 @@ const API_ENDPOINTS = {
     loansReturn: '/api/loans/return',
     loansDelete: (id) => `/api/loans/${id}`,
 
+    // ---------- Бронирование ----------
+    reservationsCreate: '/api/reservations',
+
     // ---------- Читатели ----------
     readersList: '/api/readers',
     readersDetail: (id) => `/api/readers/${id}`,
@@ -46,6 +49,14 @@ const API_ENDPOINTS = {
     usersList: '/api/users',
     usersDetail: (id) => `/api/users/${id}`,
     authLogout: '/api/auth/logout',
+
+    // ---------- Профиль ----------
+    profileMe: '/api/profile/me',
+
+    // ---------- Заявки на пополнение ----------
+    replenishmentList: '/api/replenishmentrequests',
+    replenishmentCreate: '/api/replenishmentrequests',
+    replenishmentReview: (id) => `/api/replenishmentrequests/${id}/review`,
 
     // ---------- ИИ ----------
     aiAsk: '/api/ai/ask',
@@ -74,26 +85,34 @@ class ApiClient {
         localStorage.removeItem('refresh_token');
     }
 
-    getRole() {
+    decodeToken() {
+        if (!this.accessToken) return null;
         try {
-            if (!this.accessToken) return null;
             const payload = this.accessToken.split('.')[1];
-            const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-            return decoded.role || null;
+            return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
         } catch (e) {
             return null;
         }
     }
 
+    getRole() {
+        const decoded = this.decodeToken();
+        if (!decoded) return null;
+        const role =
+            decoded.role ||
+            decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+            decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role'];
+        return role != null ? parseInt(role, 10) : null;
+    }
+
     getUserId() {
-        try {
-            if (!this.accessToken) return null;
-            const payload = this.accessToken.split('.')[1];
-            const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-            return decoded.nameid || decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || null;
-        } catch (e) {
-            return null;
-        }
+        const decoded = this.decodeToken();
+        if (!decoded) return null;
+        return (
+            decoded.nameid ||
+            decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ||
+            null
+        );
     }
 
     async _request(url, options = {}) {
@@ -114,7 +133,13 @@ class ApiClient {
             signal: options.signal || AbortSignal.timeout(API_CONFIG.timeout),
         };
 
-        let response = await fetch(fullUrl, config);
+        let response;
+        try {
+            response = await fetch(fullUrl, config);
+        } catch (fetchErr) {
+            console.error('[api] _request fetch error:', fullUrl, fetchErr);
+            throw fetchErr;
+        }
 
         // Если 401 — пробуем обновить токен (один раз)
         if (response.status === 401 && !this.refreshing) {
@@ -128,8 +153,7 @@ class ApiClient {
                 window.location.href = '/auth/login.html';
             });
 
-            await this.refreshPromise;
-            return;
+            return await this.refreshPromise;
         }
 
         if (response.status === 401) {
@@ -174,7 +198,7 @@ class ApiClient {
             method: 'POST',
             body: JSON.stringify(data),
         });
-        return res.json();
+        return res.ok;
     }
 
     async updateBook(id, data) {
@@ -218,7 +242,7 @@ class ApiClient {
             method: 'POST',
             body: JSON.stringify(data),
         });
-        return res.json();
+        return res.ok;
     }
 
     async updateCopyStatus(id, status) {
@@ -254,7 +278,7 @@ class ApiClient {
             method: 'POST',
             body: JSON.stringify(data),
         });
-        return res.json();
+        return res.ok;
     }
 
     async returnLoan(data) {
@@ -262,7 +286,7 @@ class ApiClient {
             method: 'POST',
             body: JSON.stringify(data),
         });
-        return res.json();
+        return res.ok;
     }
 
     async deleteLoan(id) {
@@ -308,6 +332,15 @@ class ApiClient {
         return res.ok;
     }
 
+    // ---------- Методы для бронирования ----------
+    async createReservation(data) {
+        const res = await this._request(API_ENDPOINTS.reservationsCreate, {
+            method: 'POST',
+            body: JSON.stringify(data),
+        });
+        return res.json();
+    }
+
     // ---------- Методы для пользователей ----------
     async getUsers() {
         const res = await this._request(API_ENDPOINTS.usersList);
@@ -317,6 +350,38 @@ class ApiClient {
     async getUser(id) {
         const res = await this._request(API_ENDPOINTS.usersDetail(id));
         return res.json();
+    }
+
+    // ---------- Методы для профиля ----------
+    async getProfile() {
+        const res = await this._request(API_ENDPOINTS.profileMe);
+        if (!res.ok) {
+            const errText = await res.text().catch(() => res.statusText);
+            throw new Error(`Ошибка профиля (${res.status}): ${errText}`);
+        }
+        return res.json();
+    }
+
+    // ---------- Методы для заявок на пополнение ----------
+    async getReplenishmentRequests() {
+        const res = await this._request(API_ENDPOINTS.replenishmentList);
+        return res.json();
+    }
+
+    async createReplenishmentRequest(data) {
+        const res = await this._request(API_ENDPOINTS.replenishmentCreate, {
+            method: 'POST',
+            body: JSON.stringify(data),
+        });
+        return res.json();
+    }
+
+    async reviewReplenishmentRequest(id) {
+        const res = await this._request(API_ENDPOINTS.replenishmentReview(id), {
+            method: 'PUT',
+            body: JSON.stringify({ isReviewed: true }),
+        });
+        return res.ok;
     }
 
     // ---------- ИИ ----------

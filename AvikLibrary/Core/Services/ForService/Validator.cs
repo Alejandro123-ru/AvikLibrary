@@ -113,8 +113,11 @@ namespace AvikLibrary.Core.Services.ForService
                 return;
             }
 
+            // Убираем дефисы и пробелы перед валидацией
+            var cleaned = field.Trim().Replace("-", "").Replace(" ", "");
+
             const string pattern = @"^(?:\d{9}[\dXx]|\d{13})$";
-            if (!Regex.IsMatch(field.Trim(), pattern))
+            if (!Regex.IsMatch(cleaned, pattern))
                 throw new ApiException($"Поле {fieldName} должно быть ISBN-10 или ISBN-13!", 400);
         }
 

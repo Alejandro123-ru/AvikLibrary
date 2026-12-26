@@ -14,8 +14,6 @@
                 <span class="header-title">AvikLibrary</span>
             </div>
             <nav class="main-nav" id="mainNav"></nav>
-            <span class="user-info" id="userInfo" style="display: none;"></span>
-            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
@@ -48,6 +46,7 @@
     <script src="/js/common.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
+            if (!requireAuth()) return;
             initAuthUI();
 
             const role = api.getRole();
@@ -105,6 +104,7 @@
                                         <tr>
                                             <th>Инв. номер</th>
                                             <th>Статус</th>
+                                            <th>Действие</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -112,15 +112,20 @@
                                             <tr>
                                                 <td>${c.inventoryNumber}</td>
                                                 <td><span class="status-badge ${statusBadgeClass(c.status)}">${statusLabel(c.status)}</span></td>
+                                                <td>
+                                                    ${c.status === 'Available' && role !== 0
+                                                        ? `<button type="button" class="btn-small btn-primary" onclick="reserveBook(${c.id})">Забронировать</button>`
+                                                        : '-'}
+                                                </td>
                                             </tr>
-                                        `).join('') || '<tr><td colspan="2" style="text-align:center;">Нет экземпляров</td></tr>'}
+                                        `).join('') || '<tr><td colspan="3" style="text-align:center;">Нет экземпляров</td></tr>'}
                                     </tbody>
                                 </table>
                             </div>
 
                             ${role === 0 && bookCopies.some(c => c.status === 'Available') ? `
                                 <div style="margin-top: 20px;">
-                                    <a href="/loans/create.html?copyId=${bookCopies.find(c => c.status === 'Available').id}" class="btn-primary">Оформить выдачу этого экземпляра</a>
+                                    <a href="/loans/index.html?copyId=${bookCopies.find(c => c.status === 'Available').id}" class="btn-primary">Оформить выдачу этого экземпляра</a>
                                 </div>
                             ` : ''}
                         </div>
@@ -170,6 +175,20 @@
                 window.location.href = '/books/index.html';
             } catch (err) {
                 showError('Не удалось удалить книгу.');
+            }
+        }
+
+        async function reserveBook(copyId) {
+            if (!confirm('Забронировать этот экземпляр книги? Бронь действует 3 дня.')) return;
+            try {
+                const readerId = api.getUserId();
+                await api.createReservation({ copyId, readerId });
+                showSuccess('Экземпляр забронирован.');
+                // Перезагружаем страницу, чтобы обновить статусы экземпляров
+                window.location.reload();
+            } catch (err) {
+                console.error(err);
+                showError('Не удалось забронировать экземпляр.');
             }
         }
     </script>

@@ -14,8 +14,6 @@
                 <span class="header-title">AvikLibrary</span>
             </div>
             <nav class="main-nav" id="mainNav"></nav>
-            <span class="user-info" id="userInfo" style="display: none;"></span>
-            <a href="#" class="btn-logout" id="btnLogout" style="display: none;">Выйти</a>
         </div>
     </header>
 
@@ -44,27 +42,7 @@
                 container.innerHTML = '<div class="empty-state">Загрузка...</div>';
 
                 try {
-                    const requests = await api.getUsers(); // placeholder - will use replenishment endpoint
-                    // Try the actual replenishment endpoint
-                    let res;
-                    try {
-                        res = await fetch('/api/replenishment-requests', {
-                            headers: {
-                                'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
-                                'Content-Type': 'application/json'
-                            }
-                        });
-                    } catch (e) {
-                        res = null;
-                    }
-
-                    if (!res || !res.ok) {
-                        container.innerHTML = '<div class="alert alert-info">Эндпоинт заявок будет доступен после настройки бэкенда.</div>';
-                        return;
-                    }
-
-                    const data = await res.json();
-                    const items = data.items || data || [];
+                    const items = await api.getReplenishmentRequests();
 
                     if (!items || items.length === 0) {
                         container.innerHTML = '<div class="empty-state">Заявок нет.</div>';
@@ -104,14 +82,7 @@
 
             window.markReviewed = async (id) => {
                 try {
-                    await fetch(`/api/replenishment-requests/${id}/review`, {
-                        method: 'PUT',
-                        headers: {
-                            'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({ isReviewed: true })
-                    });
+                    await api.reviewReplenishmentRequest(id);
                     showSuccess('Заявка отмечена как рассмотренная.');
                     loadRequests();
                 } catch (err) {

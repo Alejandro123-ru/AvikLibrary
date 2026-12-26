@@ -77,12 +77,34 @@ namespace AvikLibrary.Core.Services.ForApi
         public async Task<GetBookResponse> CreateBook(CreateBook dto)
         {
             Validator.NotNull("dto", dto);
-            ValidateBookFields(dto.Isbn, dto.Title, dto.Description, dto.AuthorId, dto.Publisher, dto.PublishYear, dto.UbcBkb);
+
+            // Если передано имя нового автора, создаём его в БД
+            int authorId;
+            if (!string.IsNullOrWhiteSpace(dto.AuthorName))
+            {
+                var newAuthor = new Author
+                {
+                    FullName = dto.AuthorName.Trim()
+                };
+                _context.Authors.Add(newAuthor);
+                await _context.SaveChangesAsync(); // нужно получить newAuthor.Id
+                authorId = newAuthor.Id;
+            }
+            else
+            {
+                // Автор должен быть выбран из существующих
+                if (!dto.AuthorId.HasValue || dto.AuthorId.Value <= 0)
+                    throw new ApiException("Автор не выбран", 400);
+
+                authorId = dto.AuthorId.Value;
+                ValidateBookFields(dto.Isbn, dto.Title, dto.Description, authorId, dto.Publisher, dto.PublishYear, dto.UbcBkb);
+
+                var author = await _context.Authors.FirstOrDefaultAsync(a => a.Id == authorId)
+                             ?? throw new ApiException("Автор не найден", 400);
+            }
+
             ValidateCreateBookQuantity(dto);
             ValidatePhysicalCondition(dto.PhysicalCondition);
-
-            var author = await _context.Authors.FirstOrDefaultAsync(a => a.Id == dto.AuthorId)
-                         ?? throw new ApiException("Автор не найден", 400);
 
             if (await _context.Books.AnyAsync(b => b.Isbn == dto.Isbn))
                 throw new ApiException($"Книга с ISBN {dto.Isbn} уже существует", 409);
@@ -92,8 +114,7 @@ namespace AvikLibrary.Core.Services.ForApi
                 Isbn = dto.Isbn.Trim(),
                 Title = dto.Title.Trim(),
                 Description = dto.Description?.Trim() ?? "",
-                AuthorId = dto.AuthorId,
-                Author = author,
+                AuthorId = authorId,
                 Publisher = dto.Publisher.Trim(),
                 PublishYear = dto.PublishYear,
                 UbcBkb = dto.UbcBkb?.Trim() ?? "",
@@ -123,7 +144,13 @@ namespace AvikLibrary.Core.Services.ForApi
 
             await _context.SaveChangesAsync();
 
-            return MapToResponse(book);
+            // Загружаем автора для ответа
+            var bookWithAuthor = await _context.Books
+                .Include(b => b.Author)
+                .FirstOrDefaultAsync(b => b.Id == book.Id)
+                ?? throw new ApiException("Книга не найдена после создания", 500);
+
+            return MapToResponse(bookWithAuthor);
         }
 
         public async Task<GetBookResponse> UpdateBook(int id, UpdateBook dto)
